@@ -1,5 +1,5 @@
 # InteTool 前端 · 多云运维工具系统 Web 端
-InteTool 前端是 [intetool-backend](../intetool-backend) 后端的配套 Web 界面：Vue 3 单页应用，element-plus 侧边栏布局 + 路由直连页面组件，覆盖云账号管理、IP 定位、带宽排行、资产查询、远程主机 hosts 管理、邮件转发规则、运维组管理等运维工具。所有请求经 `src/services/` 封装层打到后端统一 `/api` 前缀。
+InteTool 前端是 [intetool-backend](https://github.com/RainReam233/intetool-backend) 后端的配套 Web 界面：Vue 3 单页应用，element-plus 侧边栏布局 + 路由直连页面组件，覆盖云账号管理、IP 定位、带宽排行、资产查询、远程主机 hosts 管理、邮件转发规则、运维组管理等运维工具。所有请求经 `src/services/` 封装层打到后端统一 `/api` 前缀。
 
 > 仓库Fork源:gitee `inte-tool-master`，接口契约以后端仓库 `docs/` 为准。
 
@@ -38,7 +38,7 @@ npm run serve          # 开发服务器，默认 http://localhost:8080
 
 前端不带 mock 数据，需同时启动后端（另一终端）：
 ```bash
-cd ../intetool-backend
+cd path/to/intetool-backend
 python run.py          # 默认 :5000，需先装好后端依赖
 ```
 
@@ -66,7 +66,7 @@ npm run build          # 产物在 dist/，纯静态文件
 | [`docs/deployment.md`](docs/deployment.md) | 构建产物、nginx 配置、容器化与 CI 方案 |
 | [`docs/api_mapping.md`](docs/api_mapping.md) | 接口 ↔ service ↔ 页面 对照表 |
 | [`tests/README.md`](tests/README.md) | 测试选型结论与分层策略 |
-| [`../intetool-backend/docs/README.md`](../intetool-backend/docs/README.md) | 后端全量接口速查表与通用约定（接口契约唯一来源） |
+| [后端 `docs/README.md`](https://github.com/RainReam233/intetool-backend/blob/main/docs/README.md) | 后端全量接口速查表与通用约定（接口契约唯一来源） |
 | [`CHANGELOG.md`](CHANGELOG.md) | 对外变更日志 |
 
 ## 变更日志

@@ -1,6 +1,6 @@
 # 构建与部署
 
-> 开发态见 [`development.md`](development.md)。后端部署形态见 [`../../intetool-backend/docs/deployment.md`](../../intetool-backend/docs/deployment.md)。
+> 开发态见 [`development.md`](development.md)。后端部署形态见 [后端 deployment.md](https://github.com/RainReam233/intetool-backend/blob/main/docs/deployment.md)。
 
 ---
 

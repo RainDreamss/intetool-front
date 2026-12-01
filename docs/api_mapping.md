@@ -1,6 +1,6 @@
 # 接口 ↔ service ↔ 页面 对照表
 
-> 本表是前端侧的调用索引，不是接口契约。请求参数、响应字段、错误码一律以后端 [`../../intetool-backend/docs/README.md`](../../intetool-backend/docs/README.md) 全量速查表与各 `*_api.md` 为准，本仓库不复制后端文档。
+> 本表是前端侧的调用索引，不是接口契约。请求参数、响应字段、错误码一律以 [后端 docs/README.md](https://github.com/RainReam233/intetool-backend/blob/main/docs/README.md) 全量速查表与各 `*_api.md` 为准，本仓库不复制后端文档。
 >
 > 生成方式：穷举 `src/services/*.js` 中全部请求定义（10 个业务 service，`api.js` 为共享 axios 实例不计），与后端 `app/routes/*.py` 实际注册路由逐条比对，并 grep 全部组件确认每个方法的真实调用方。
 > 现存 9 个业务 service、61 个请求定义，与后端 `app/routes/*.py` 注册路由逐条比对，路径与调用方级零失配。
@@ -196,5 +196,5 @@ CloudMonitor.vue 是 `el-empty` 占位，无 import、不发请求，与本模�
 
 - 新增或修改 `src/services/*` 的请求定义，同步更新本表对应段落与欠账汇总。
 - 后端接口有破坏性变更时，先查后端 `docs/*_api.md` 与后端 git log（subject 带 `[重要]` 的即破坏性变更）确认迁移动作；改完更新本表对应段落，并在 commit body 注明涉及页面。
-- 「后端」列以 `../../intetool-backend/app/routes/*.py` 实际注册路由为准，不以文档为准（文档可能滞后）。
+- 「后端」列以后端仓库 `app/routes/*.py` 实际注册路由为准，不以文档为准（文档可能滞后）。
 - 「调用方」列以组件内 `xxxApi.method` 的实际引用为准，注意排除注释掉的代码。
