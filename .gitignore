@@ -1,0 +1,61 @@
+# ======================
+# Dependencies & Build
+# ======================
+node_modules/
+/dist/
+/dist-ssr/
+coverage/
+*.tsbuildinfo
+.eslintcache
+
+# ======================
+# Local env files
+# ======================
+# .env 本身随仓库发布（只放非敏感的构建期变量）；含真实地址/密钥的一律走 .local
+.env.local
+.env.*.local
+.env.development.local
+.env.production.local
+.env.test.local
+
+# ======================
+# Log files
+# ======================
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# ======================
+# Editor / IDE
+# ======================
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.swp
+*.swo
+
+# ======================
+# 本地工作文件（不随仓库发布，约定同后端）
+# ======================
+TODO.md
+# agent 本地上下文（不入库，与后端仓做法一致）
+CLAUDE.md
+# 内部变更记录、摘除代码归档、本机 systemd unit（见 backup/README.md，严禁提交）
+backup/
+
+# ======================
+# OS Generated
+# ======================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
