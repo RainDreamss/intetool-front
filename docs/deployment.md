@@ -30,7 +30,7 @@ npm run build          # 输出 dist/
 
 构建前必须确认：
 
-- `.env` 中不含 `NODE_ENV`（原先误写的 `NODE_ENV=development` 已于 2026-11-24 移除）。首次构建后按第六节第 5 条实测产物是否压缩，确认修复生效。
+- `.env` 中不含 `NODE_ENV`：Vue CLI 由 mode 推断，写死会让 `npm run build` 产出未压缩的非生产构建。首次构建后按第六节第 5 条实测产物是否压缩。
 - `VUE_APP_BASE_API=/api`，生产走相对路径 + nginx 反代，不要写绝对后端地址。
 
 ---
@@ -80,7 +80,7 @@ server {
 
 ### 只有 `/api` 一条代理
 
-前端只与 InteTool 后端通信，生产 nginx 只需上面那一条 `location /api/`。原先的 `/cdn-api`、`/bandwidth-special` 指向公司内部服务，已于 2026-11-24 随对应功能（CDN 查询页、共享带宽的腾讯云分支）一并移除，nginx 与 `vue.config.js` 中都不再有残留，背景见 [`api_mapping.md`](api_mapping.md) 第九节。将来若要接入其它后端服务，地址必须通过环境变量或 compose 的 `environment` 注入，不得写死在镜像里。
+前端只与 InteTool 后端通信，生产 nginx 只需上面那一条 `location /api/`。若要接入其它后端服务，地址必须通过环境变量或 compose 的 `environment` 注入，不得写死在镜像里。
 
 ### 根目录 `default` 文件
 

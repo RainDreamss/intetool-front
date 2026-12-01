@@ -4,11 +4,11 @@
 
 | 文档 | 内容 |
 |------|------|
-| [`development.md`](development.md) | 环境搭建、代理与 env 变量、开发约定、新增页面 SOP、代码检查与测试 |
+| [`development.md`](development.md) | 环境搭建、代理与 env 变量、项目结构与页面清单、开发约定、新增页面 SOP、代码检查与测试 |
 | [`deployment.md`](deployment.md) | 构建产物、nginx 反代配置、history 路由兜底、容器化与 CI 参考配置 |
 | [`api_mapping.md`](api_mapping.md) | 接口 ↔ service ↔ 页面 对照表、欠账汇总 |
 | [`../tests/README.md`](../tests/README.md) | 测试选型结论、分层策略、隔离约定 |
-| [`../README.md`](../README.md) | 项目入口：定位、技术栈、快速开始、页面清单 |
+| [`../README.md`](../README.md) | 项目入口：项目介绍、特性、技术栈、快速开始、构建部署 |
 | [`../CHANGELOG.md`](../CHANGELOG.md) | 对外变更公告（骨架） |
 
 ## 后端文档（接口契约唯一来源）

@@ -102,7 +102,56 @@ Vue CLI 只把 `VUE_APP_*` 前缀的变量注入客户端代码，其他名字�
 
 ---
 
-## 三、代码约定
+## 三、项目结构与页面清单
+
+### 目录结构
+
+```
+intetool-front/
+├── vue.config.js          # webpack / devServer 代理配置（代理目标读环境变量）
+├── .env                   # VUE_APP_BASE_API=/api（构建期注入）
+├── .env.development       # 开发态代理目标默认值（DEV_PROXY_API）
+├── vitest.config.js       # 测试运行器配置（不参与 webpack 构建）
+├── jsconfig.json          # 编辑器路径别名 @/* → src/*
+├── public/                # index.html 模板与静态资源
+├── src/
+│   ├── main.js            # 应用入口：pinia / router / element-plus 装配
+│   ├── App.vue            # 布局壳：侧边栏、权限菜单、登录弹窗、路由白名单
+│   ├── router/index.js    # 静态路由表 + 页面标题守卫
+│   ├── components/        # 页面级组件（路由直连）；email/ 为邮件监控的 Tab 子面板
+│   ├── services/          # API 封装层：api.js（axios 实例）+ 业务域文件
+│   ├── stores/            # pinia store（用户态）
+│   ├── utils/             # 通用工具（cookie 读写）
+│   └── assets/            # 图片资源
+├── docs/                  # 前端侧文档（索引：docs/README.md）
+└── tests/                 # 测试（策略见 tests/README.md）
+```
+
+### 页面清单
+
+路由与页面组件一对一，权威来源是 `src/router/index.js`：
+
+| 路由 | 组件 | 功能 | 可见性 |
+|------|------|------|--------|
+| `/dashboard` | Dashboard.vue | 仪表盘（默认首页） | 全部 |
+| `/shared-bandwidth` | SharedBandwidth.vue | 共享带宽包 / EIP 带宽排行 | 全部 |
+| `/email-monitor` | EmailMonitor.vue | 邮箱、转发/屏蔽规则、通知机器人 | 全部 |
+| `/op-query` | OPQuery.vue | OP 资产系统多维查询、ping/DNS 拨测 | 全部 |
+| `/hosts-management` | HostsManagement.vue | 远程主机 SSH 凭证与 `/etc/hosts` 批量管理 | admin / oper |
+| `/public-ip` | PublicIP.vue | 公网 IP 定位与实例查询 | admin / oper |
+| `/ram-user-query` | RamUserQuery.vue | RAM 子用户批量查询 | admin / oper |
+| `/cloud-monitor` | CloudMonitor.vue | 云监控（`el-empty` 占位，尚无实现） | admin / oper |
+| `/password-generator` | PasswordGenerator.vue | 密码生成器 | admin / oper |
+| `/user-profile` | UserProfile.vue | 个人信息（头像下拉进入） | 登录用户 |
+| `/user-management` | UserManagement.vue | 用户管理 | admin / oper |
+| `/cloud-account-management` | CloudAccountManagement.vue | 云账号 AK/SK 管理 | admin / oper |
+| `/group-management` | GroupManagement.vue | 运维组管理 | admin / oper |
+
+「可见性」只决定菜单与路由的 UI 显隐，真实权限校验在后端。各页面调用的接口见 [`api_mapping.md`](api_mapping.md)，新增页面的步骤见下一节之后的「五、新增页面 SOP」。
+
+---
+
+## 四、代码约定
 
 ### 组件
 
@@ -129,7 +178,7 @@ Vue CLI 只把 `VUE_APP_*` 前缀的变量注入客户端代码，其他名字�
 
 ---
 
-## 四、新增页面 SOP
+## 五、新增页面 SOP
 
 1. `src/components/Foo.vue`：写页面，`<script setup>` + element-plus。
 2. `src/router/index.js`：顶部 `import Foo from '../components/Foo.vue'`，在 `routes` 中 404 兜底项之前插入 `{ path: '/foo', name: 'Foo', component: Foo, meta: { title: '页面名' } }`。
@@ -140,7 +189,7 @@ Vue CLI 只把 `VUE_APP_*` 前缀的变量注入客户端代码，其他名字�
 
 ---
 
-## 五、代码检查与测试
+## 六、代码检查与测试
 
 ```bash
 npm run lint                 # ESLint 检查并自动修复（src/ 与 tests/）
