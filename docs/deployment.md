@@ -172,7 +172,7 @@ push / tag → npm ci → npm run lint（--no-fix）→ npm run build → docker
 - 只推 ACR，凭据走 GitHub Actions secrets（`ACR_REGISTRY` / `ACR_USERNAME` / `ACR_PASSWORD`），不入仓库。
 - 镜像 tag 建议 `git sha` + 语义化版本双标签，便于 crazysurface 上回滚。
 - Actions 在国内网络下访问 npm registry 可能超时，需要时在 workflow 里配 npm 镜像源；构建机在 GitHub 侧，与开发机网络环境无关。
-- 远端仓库选型（GitHub 公开 / 私有）待去公司化审核完成后再定，审核前不 push。gitee 原仓不再维护，迁移后在 README 注明。
+- 远端为 GitHub 公开仓库（RainReam233/intetool-front）；gitee 原仓不再维护，fork 源已在 README 注明。
 
 ---
 
