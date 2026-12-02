@@ -318,9 +318,6 @@ import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, ArrowDown, DocumentCopy } from '@element-plus/icons-vue'
 import userApi from '../services/userApi'
-import { useRouter } from 'vue-router'
-
-const router = useRouter()
 
 // 响应式数据
 const loading = ref(false)
@@ -415,16 +412,6 @@ const loadUserList = async () => {
   try {
     loading.value = true
 
-    const token = localStorage.getItem('authToken')
-    if (!token) {
-      router.push('/dashboard')
-      console.log('localStorage中没有token，显示登录提醒')
-      ElMessage.warning('请先登录')
-      // 触发登录弹窗显示事件
-      window.dispatchEvent(new CustomEvent('show-login-dialog'))
-      return
-    }
-    
     const params = {
       page: pagination.current,
       pageSize: pagination.size,
@@ -437,12 +424,12 @@ const loadUserList = async () => {
     const response = await userApi.getUsers(params)
     console.log('获取用户列表成功:', response)
     
-    // 假设响应格式为 { code: 'success', data: { list: [...], total: number } }
     if (response.data && response.data.items) {
       userList.value = response.data.items || []
       pagination.total = response.data.pagination.total || 0
     }
-  } catch (error) {if (error.response?.data) {
+  } catch (error) {
+    if (error.response?.data) {
       console.error('获取用户列表失败:', error.response.data)
       ElMessage.error(error.response.data.message || '获取用户列表失败')
     } else {
@@ -642,10 +629,9 @@ const handleSaveUser = async () => {
     handleCloseDialog()
     loadUserList()
     
-  } catch (error) {{
-      console.error('保存用户失败:', error)
-      ElMessage.error('保存失败')
-    }
+  } catch (error) {
+    console.error('保存用户失败:', error)
+    ElMessage.error('保存失败')
   } finally {
     dialogLoading.value = false
   }
@@ -676,10 +662,9 @@ const confirmResetPassword = async () => {
     showResetPasswordDialog.value = false
     showResetSuccessDialog.value = true
     
-  } catch (error) {{
-      console.error('重置密码失败:', error)
-      ElMessage.error('重置密码失败')
-    }
+  } catch (error) {
+    console.error('重置密码失败:', error)
+    ElMessage.error('重置密码失败')
   } finally {
     resetLoading.value = false
   }

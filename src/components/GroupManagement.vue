@@ -183,8 +183,8 @@ const fetchGroups = async () => {
       params.gid = searchKeyword.value.trim()
       const res = await groupApi.getGroupById(params)
 
-      groups.value = [res.data] || []
-      total.value = 1 || 0
+      groups.value = [res.data]
+      total.value = 1
     } else {
       const response = await groupApi.getGroups(params)
       
@@ -194,7 +194,7 @@ const fetchGroups = async () => {
     
     
   } catch (error) {
-    if (error.response?.data?.code === "Not_Found") {
+    if (error.response?.data?.code === 'Resource_Not_Found') {
       ElMessage.warning('分组不存在')
     } else {
       console.error('获取分组列表失败:', error)
@@ -255,14 +255,10 @@ const handleDelete = async (row) => {
       }
     )
     
-    const response = await groupApi.deleteGroup(row.gid)
-    
-    if (response.code === 'success') {
-      ElMessage.success('删除成功')
-      fetchGroups()
-    } else {
-      ElMessage.error(response.message || '删除失败')
-    }
+    await groupApi.deleteGroup(row.gid)
+
+    ElMessage.success('删除成功')
+    fetchGroups()
   } catch (error) {
     if (error !== 'cancel') {
       if (error.response?.status === 401) {
@@ -283,32 +279,24 @@ const handleSubmit = async () => {
     submitting.value = true
     
     if (dialogMode.value === 'add') {
-      const response = await groupApi.createGroup({
+      await groupApi.createGroup({
         gid: groupForm.gid,
         op_group: groupForm.op_group,
         owner: groupForm.owner
       })
       
-      if (response.code === 'success') {
-        ElMessage.success('添加成功')
-        dialogVisible.value = false
-        fetchGroups()
-      } else {
-        ElMessage.error(response.message || '添加失败')
-      }
+      ElMessage.success('添加成功')
+      dialogVisible.value = false
+      fetchGroups()
     } else {
-      const response = await groupApi.updateGroup(groupForm.gid, {
+      await groupApi.updateGroup(groupForm.gid, {
         op_group: groupForm.op_group,
         owner: groupForm.owner
       })
       
-      if (response.code === 'success') {
-        ElMessage.success('更新成功')
-        dialogVisible.value = false
-        fetchGroups()
-      } else {
-        ElMessage.error(response.message || '更新失败')
-      }
+      ElMessage.success('更新成功')
+      dialogVisible.value = false
+      fetchGroups()
     }
   } catch (error) {
     if (error.response?.data?.code === 'Conflict') {
@@ -411,14 +399,8 @@ const exportAllData = async () => {
 
       const response = await groupApi.getGroups(params)
       
-      if (response.code === "success") {
-        const pageData = response.data.oper_groups || []
-        allData.push(...pageData)
-      } else {
-        console.error('获取数据失败:', response.message)
-        ElMessage.error(`获取第 ${i + 1} 页数据失败: ${response.message}`)
-        return
-      }
+      const pageData = response.data.oper_groups || []
+      allData.push(...pageData)
     }
 
     if (allData.length === 0) {

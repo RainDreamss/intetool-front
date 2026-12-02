@@ -288,12 +288,8 @@ const fetchData = async () => {
     })
 
     const response = await cloudAccountApi.getCloudAccounts(params)
-    if (response.code === 'success') {
-      tableData.value = response.data.items || []
-      pagination.total = response.data.pagination.total || 0
-    } else {
-      ElMessage.error(response.message || '获取数据失败')
-    }
+    tableData.value = response.data.items || []
+    pagination.total = response.data.pagination.total || 0
   } catch (error) {
     console.error('获取数据失败:', error)
     ElMessage.error('获取数据失败')
@@ -362,13 +358,9 @@ const handleDelete = async (row) => {
       }
     )
 
-    const response = await cloudAccountApi.deleteCloudAccount(row.id)
-    if (response.code === 'success') {
-      ElMessage.success('删除成功')
-      fetchData()
-    } else {
-      ElMessage.error(response.message || '删除失败')
-    }
+    await cloudAccountApi.deleteCloudAccount(row.id)
+    ElMessage.success('删除成功')
+    fetchData()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('删除失败:', error)
@@ -397,20 +389,15 @@ const handleSubmit = async () => {
       if (!submitData.sk) delete submitData.sk
     }
 
-    let response
     if (dialogType.value === 'add') {
-      response = await cloudAccountApi.createCloudAccount(submitData)
+      await cloudAccountApi.createCloudAccount(submitData)
     } else {
-      response = await cloudAccountApi.updateCloudAccount(formData.id, submitData)
+      await cloudAccountApi.updateCloudAccount(formData.id, submitData)
     }
 
-    if (response.code === 'success') {
-      ElMessage.success(dialogType.value === 'add' ? '创建成功' : '更新成功')
-      dialogVisible.value = false
-      fetchData()
-    } else {
-      ElMessage.error(response.message || '操作失败')
-    }
+    ElMessage.success(dialogType.value === 'add' ? '创建成功' : '更新成功')
+    dialogVisible.value = false
+    fetchData()
   } catch (error) {
     console.error('操作失败:', error)
     if (error.response?.status === 409) {

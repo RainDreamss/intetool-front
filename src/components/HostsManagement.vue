@@ -478,21 +478,17 @@ const handleBatchDelete = async () => {
       base_domain: ""
     }
 
-    const response = await hostsApi.bulkDeleteHosts(data)
+    await hostsApi.bulkDeleteHosts(data)
 
-    if (response.code === 'success') {
-      ElMessage.success(`成功删除 ${selectedRows.value.length} 条主机记录`)
-      
-      // 清空选择
-      selectedRows.value = []
-      // 重新查询数据
-      if (batchQueryForm.ip_list.trim() || batchQueryForm.hostname_list.trim()) {
-        await applyBatchQuery()
-      } else {
-        await queryConfig()
-      }
+    ElMessage.success(`成功删除 ${selectedRows.value.length} 条主机记录`)
+
+    // 清空选择
+    selectedRows.value = []
+    // 重新查询数据
+    if (batchQueryForm.ip_list.trim() || batchQueryForm.hostname_list.trim()) {
+      await applyBatchQuery()
     } else {
-      ElMessage.error('批量删除失败: ' + (response.message || '未知错误'))
+      await queryConfig()
     }
   } catch (error) {
     if (error !== 'cancel') {
@@ -545,7 +541,7 @@ const fetchRemoteHosts = async () => {
       per_page: 1000 // 获取所有主机
     })
 
-    if (response.code === 'success' && response.data?.items) {
+    if (response.data?.items) {
       remoteHosts.value = response.data.items
       submitHosts.value = response.data.items
 
@@ -606,23 +602,17 @@ const handleHostSubmit = async () => {
     if (valid) {
       loading.dialog = true
       try {
-        let response
-
         if (hostDialogMode.value === 'add') {
           // 添加主机
-          response = await hostsApi.createRemoteHost(hostForm)
+          await hostsApi.createRemoteHost(hostForm)
         } else {
           // 修改主机
-          response = await hostsApi.updateRemoteHost(hostForm.id, hostForm)
+          await hostsApi.updateRemoteHost(hostForm.id, hostForm)
         }
 
-        if (response.code === 'success') {
-          ElMessage.success(hostDialogMode.value === 'add' ? '主机添加成功' : '主机修改成功')
-          hostDialogVisible.value = false
-          await fetchRemoteHosts() // 重新获取主机列表
-        } else {
-          ElMessage.error(response.message || (hostDialogMode.value === 'add' ? '主机添加失败' : '主机修改失败'))
-        }
+        ElMessage.success(hostDialogMode.value === 'add' ? '主机添加成功' : '主机修改成功')
+        hostDialogVisible.value = false
+        await fetchRemoteHosts() // 重新获取主机列表
       } catch (error) {
         ElMessage.error('操作失败: ' + (error.response?.data?.message || error.message))
       } finally {
@@ -648,17 +638,13 @@ const handleDeleteHost = async () => {
     )
 
     loading.dialog = true
-    const response = await hostsApi.deleteRemoteHost(selectedHost.value.id)
+    await hostsApi.deleteRemoteHost(selectedHost.value.id)
 
-    if (response.code === 'success') {
-      ElMessage.success('主机删除成功')
-      await fetchRemoteHosts() // 重新获取主机列表
-      selectedHostId.value = null
-      selectedHost.value = null
-      hostaddr.value = ''
-    } else {
-      ElMessage.error(response.message || '主机删除失败')
-    }
+    ElMessage.success('主机删除成功')
+    await fetchRemoteHosts() // 重新获取主机列表
+    selectedHostId.value = null
+    selectedHost.value = null
+    hostaddr.value = ''
   } catch (error) {
     if (error !== 'cancel') {
       ElMessage.error('操作失败: ' + (error.response?.data?.message || error.message))
@@ -692,17 +678,13 @@ const handleDeleteRecord = async (record) => {
       raw_data: `${record.ip} ${record.domain}\n`,
       base_domain: ""
     }
-    const response = await hostsApi.bulkDeleteHosts(data)
+    await hostsApi.bulkDeleteHosts(data)
 
-    if (response.code === 'success') {
-      ElMessage.success('IP记录删除成功')
-      if (batchQueryForm.ip_list.trim() || batchQueryForm.hostname_list.trim()) {
-        await applyBatchQuery()
-      } else {
-        await queryConfig()
-      }
+    ElMessage.success('IP记录删除成功')
+    if (batchQueryForm.ip_list.trim() || batchQueryForm.hostname_list.trim()) {
+      await applyBatchQuery()
     } else {
-      ElMessage.error(response.message || 'IP记录删除失败')
+      await queryConfig()
     }
   } catch (error) {
     if (error !== 'cancel') {
@@ -733,7 +715,7 @@ const queryConfig = async () => {
     const response = await hostsApi.readHosts(requestData)
 
     // 处理API响应
-    if (response.code === 'success' && response.data) {
+    if (response.data) {
       // 更新主机记录和分页信息
       hostRecords.value = response.data.records.map(record => {
         const { domain, hostname } = parseDomainHostname(record.hostname)
@@ -811,7 +793,7 @@ const applyBatchQuery = async () => {
     const response = await hostsApi.batchSearch(requestData)
 
     // 处理API响应
-    if (response.code === 'success' && response.data) {
+    if (response.data) {
       // 更新主机记录和分页信息
       const matches = response.data.records
       hostRecords.value = matches.map(match => {
@@ -1030,7 +1012,7 @@ const exportAllData = async () => {
     const response = await hostsApi.readHosts(requestData)
 
     // 处理API响应
-    if (response.code === 'success' && response.data) {
+    if (response.data) {
       // 正确处理API响应结构，主机记录数组位于response.data.lines
       // 新API返回的是lines数组，需要转换为与旧API相同的格式
       const lines = response.data.records
@@ -1129,34 +1111,29 @@ const submitConfig = async () => {
     // 调用API添加配置
     const response = await hostsApi.bulkAddHosts(requestData)
 
-    if (response.code === 'success') {
-      const results = response.data?.results || []
-      const successList = results.filter(r => r.status === 'success')
-      const failedList = results.filter(r => r.status === 'failed')
-      
-      if (failedList.length === 0) {
-        // 全部成功
-        resultData.value = `成功添加 ${successList.length} 条Hosts配置`
-        ElMessage.success(`配置添加成功，共 ${successList.length} 条`)
-        if (batchQueryForm.ip_list.trim() || batchQueryForm.hostname_list.trim()) {
-          await applyBatchQuery()
-        } else {
-          await queryConfig()
-        }
-      } else if (successList.length === 0) {
-        // 全部失败
-        const failedDetails = failedList.map(f => `${f.hostname}(${f.ip}): ${f.reason}`).join('\n')
-        resultData.value = `添加失败，共 ${failedList.length} 条\n${failedDetails}`
-        ElMessage.error(`配置添加失败，共 ${failedList.length} 条`)
+    const results = response.data?.results || []
+    const successList = results.filter(r => r.status === 'success')
+    const failedList = results.filter(r => r.status === 'failed')
+
+    if (failedList.length === 0) {
+      // 全部成功
+      resultData.value = `成功添加 ${successList.length} 条Hosts配置`
+      ElMessage.success(`配置添加成功，共 ${successList.length} 条`)
+      if (batchQueryForm.ip_list.trim() || batchQueryForm.hostname_list.trim()) {
+        await applyBatchQuery()
       } else {
-        // 部分成功
-        const failedDetails = failedList.map(f => `${f.hostname}(${f.ip}): ${f.reason}`).join('\n')
-        resultData.value = `成功 ${successList.length} 条，失败 ${failedList.length} 条\n失败详情:\n${failedDetails}`
-        ElMessage.warning(`部分添加成功：成功 ${successList.length} 条，失败 ${failedList.length} 条`)
+        await queryConfig()
       }
+    } else if (successList.length === 0) {
+      // 全部失败
+      const failedDetails = failedList.map(f => `${f.hostname}(${f.ip}): ${f.reason}`).join('\n')
+      resultData.value = `添加失败，共 ${failedList.length} 条\n${failedDetails}`
+      ElMessage.error(`配置添加失败，共 ${failedList.length} 条`)
     } else {
-      ElMessage.error('添加失败: ' + (response.message || '未知错误'))
-      resultData.value = '添加失败: ' + (response.message || '未知错误')
+      // 部分成功
+      const failedDetails = failedList.map(f => `${f.hostname}(${f.ip}): ${f.reason}`).join('\n')
+      resultData.value = `成功 ${successList.length} 条，失败 ${failedList.length} 条\n失败详情:\n${failedDetails}`
+      ElMessage.warning(`部分添加成功：成功 ${successList.length} 条，失败 ${failedList.length} 条`)
     }
   } catch (error) {
     ElMessage.error(error.response?.data?.message || '提交Hosts配置失败')

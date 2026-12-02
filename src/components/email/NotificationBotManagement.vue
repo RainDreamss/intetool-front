@@ -26,7 +26,7 @@
     </div>
 
     <el-table :data="botList" stripe v-loading="loading" style="width: 100%">
-      <el-table-column type="index" :index="indexMethod" label="序号" width="80" />
+      <el-table-column type="index" label="序号" width="80" />
       <el-table-column prop="name" label="名称" min-width="150" />
       <el-table-column label="类型" width="120">
         <template #default="{ row }">
@@ -222,16 +222,11 @@ const fetchBots = async () => {
     
     const response = await emailApi.getNotificationBots(params)
     
-    if (response.code === 'success') {
-      botList.value = response.data.items || []
-      pagination.total = response.data.pagination?.total || 0
-    } else {
-      ElMessage.error(response.message || '获取机器人列表失败')
-    }
-  } catch (error) {{
-      console.error('获取机器人列表失败:', error)
-      ElMessage.error('获取机器人列表失败')
-    }
+    botList.value = response.data.items || []
+    pagination.total = response.data.pagination?.total || 0
+  } catch (error) {
+    console.error('获取机器人列表失败:', error)
+    ElMessage.error('获取机器人列表失败')
   } finally {
     loading.value = false
   }
@@ -309,7 +304,8 @@ const handleSubmit = async () => {
         
       dialogVisible.value = false
       fetchBots()
-    } catch (error) {if (error.response?.data?.message) {
+    } catch (error) {
+      if (error.response?.data?.message) {
         ElMessage.error(error.response.data.message)
       } else {
         console.error('提交失败:', error)

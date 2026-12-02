@@ -488,7 +488,7 @@ const fetchAccounts = async () => {
   accountsLoading.value = true
   try {
     const response = await cloudAccountApi.getCloudAccounts({ page: 1, per_page: 100 })
-    if (response.code === 'success' && response.data && response.data.items) {
+    if (response.data?.items) {
       accountList.value = response.data.items.filter(item => item.cloud_provider === 'aliyun')
       // 默认选中列表首个阿里云账号（原为硬编码 en_name === 'main'）
       const defaultAccount = accountList.value[0]
@@ -512,15 +512,13 @@ const fetchAccounts = async () => {
 const fetchRegions = async () => {
   try {
     const res = await ipApi.fetchRegions()
-    if (res.code === 'success') {
-      regions.value = res.data.map(item => ({
-        value: item.RegionId,
-        label: item.LocalName
-      }))
-      filterList.value = [...regions.value]
-      // 默认选中列表首个地域（原为硬编码 'cn-shanghai'）
-      queryForm.value.region_id = regions.value.length ? regions.value[0].value : ''
-    }
+    regions.value = res.data.map(item => ({
+      value: item.RegionId,
+      label: item.LocalName
+    }))
+    filterList.value = [...regions.value]
+    // 默认选中列表首个地域（原为硬编码 'cn-shanghai'）
+    queryForm.value.region_id = regions.value.length ? regions.value[0].value : ''
   } catch (error) {
     console.error('获取地域列表失败:', error)
     ElMessage.error(error.response?.data?.message || '获取地域列表失败')
@@ -595,7 +593,7 @@ const handleQuery = async () => {
       }
 
       const res = await ipApi.queryIpInstances(requestData)
-      if (res.code === 'success' && res.data) {
+      if (res.data) {
         tableData.value = res.data.items || res.data || []
       } else {
         tableData.value = []
@@ -634,7 +632,7 @@ const handleQuery = async () => {
         account_ids: queryForm.value.account_ids,
         ip_addresses: ipAddresses
       })
-      if (res.code === 'success' && res.data) {
+      if (res.data) {
         // 处理嵌套结构，将每个账号的items合并
         const flattenedData = []
         res.data.forEach(accountData => {

@@ -1147,49 +1147,42 @@ const doQuery = async (quiet = false) => {
         return
     }
 
-    if (response.code === 'success' || response.data) {
-      // 分页接口结构：data: { items: [...], pagination: { page, per_page, total, total_pages } }；
-      // 其他接口直接返回数组。统一提取出列表
-      let resultList
-      let resultTotal
-      if (isPaged && response.data && !Array.isArray(response.data)) {
-        resultList = response.data.items || response.data.data || response.data.list || response.data.records || response.data.rows || []
-        resultTotal = response.data.pagination?.total ?? response.data.total ?? resultList.length
-      } else {
-        resultList = Array.isArray(response.data) ? response.data : []
-        resultTotal = resultList.length
-      }
-      tableData.value = resultList
-      total.value = resultTotal
-      resultQueryType.value = queryType.value
-
-      // 模糊搜索/分页查询不计算未查询到的项
-      if (isPaged) {
-        missingItems.value = []
-      } else {
-        missingItems.value = calculateMissingItems(items, tableData.value, queryType.value)
-      }
-
-      if (tableData.value.length === 0) {
-        if (!quiet) ElMessage.info('未查询到匹配的数据')
-      } else {
-        // 用户勾选了「查询后自动折叠」时才收起查询条件区域，让表格展示更多
-        if (autoCollapse.value) searchCollapsed.value = true
-        if (quiet) {
-          // 翻页静默刷新，不弹提示
-        } else if (missingItems.value.length > 0) {
-          ElMessage.warning(`查询成功，共 ${tableData.value.length} 条数据，有 ${missingItems.value.length} 项未查询到`)
-        } else if (isPaged) {
-          ElMessage.success(`查询成功，共匹配 ${resultTotal} 条数据`)
-        } else {
-          ElMessage.success(`查询成功，共 ${tableData.value.length} 条数据`)
-        }
-      }
+    // 分页接口结构：data: { items: [...], pagination: { page, per_page, total, total_pages } }；
+    // 其他接口直接返回数组。统一提取出列表
+    let resultList
+    let resultTotal
+    if (isPaged && response.data && !Array.isArray(response.data)) {
+      resultList = response.data.items || response.data.data || response.data.list || response.data.records || response.data.rows || []
+      resultTotal = response.data.pagination?.total ?? response.data.total ?? resultList.length
     } else {
-      ElMessage.error(response.message || '查询失败')
-      tableData.value = []
+      resultList = Array.isArray(response.data) ? response.data : []
+      resultTotal = resultList.length
+    }
+    tableData.value = resultList
+    total.value = resultTotal
+    resultQueryType.value = queryType.value
+
+    // 模糊搜索/分页查询不计算未查询到的项
+    if (isPaged) {
       missingItems.value = []
-      total.value = 0
+    } else {
+      missingItems.value = calculateMissingItems(items, tableData.value, queryType.value)
+    }
+
+    if (tableData.value.length === 0) {
+      if (!quiet) ElMessage.info('未查询到匹配的数据')
+    } else {
+      // 用户勾选了「查询后自动折叠」时才收起查询条件区域，让表格展示更多
+      if (autoCollapse.value) searchCollapsed.value = true
+      if (quiet) {
+        // 翻页静默刷新，不弹提示
+      } else if (missingItems.value.length > 0) {
+        ElMessage.warning(`查询成功，共 ${tableData.value.length} 条数据，有 ${missingItems.value.length} 项未查询到`)
+      } else if (isPaged) {
+        ElMessage.success(`查询成功，共匹配 ${resultTotal} 条数据`)
+      } else {
+        ElMessage.success(`查询成功，共 ${tableData.value.length} 条数据`)
+      }
     }
   } catch (error) {
     console.error('查询失败:', error)
@@ -1418,7 +1411,7 @@ const openHostsDialog = async () => {
       page: 1,
       per_page: 1000
     })
-    if (response.code === 'success' && response.data?.items) {
+    if (response.data?.items) {
       remoteHostsList.value = response.data.items
       if (remoteHostsList.value.length > 0) {
         hostsForm.value.host_id = remoteHostsList.value[0].id
@@ -1450,26 +1443,22 @@ const submitToHosts = async () => {
       base_domain: hostsForm.value.baseDomain
     })
 
-    if (response.code === 'success') {
-      const results = response.data?.results || []
-      const successList = results.filter(r => r.status === 'success')
-      const failedList = results.filter(r => r.status === 'failed')
+    const results = response.data?.results || []
+    const successList = results.filter(r => r.status === 'success')
+    const failedList = results.filter(r => r.status === 'failed')
 
-      if (failedList.length === 0) {
-        ElMessage.success(`添加成功，共 ${successList.length} 条`)
-      } else if (successList.length === 0) {
-        const details = failedList.map(f => `${f.hostname}(${f.ip}): ${f.reason}`).join('\n')
-        ElMessage.error(`全部添加失败，共 ${failedList.length} 条`)
-        console.error('添加失败详情:', details)
-      } else {
-        ElMessage.warning(`部分成功：成功 ${successList.length} 条，失败 ${failedList.length} 条`)
-        const details = failedList.map(f => `${f.hostname}(${f.ip}): ${f.reason}`).join('\n')
-        console.error('失败详情:', details)
-      }
-      hostsDialogVisible.value = false
+    if (failedList.length === 0) {
+      ElMessage.success(`添加成功，共 ${successList.length} 条`)
+    } else if (successList.length === 0) {
+      const details = failedList.map(f => `${f.hostname}(${f.ip}): ${f.reason}`).join('\n')
+      ElMessage.error(`全部添加失败，共 ${failedList.length} 条`)
+      console.error('添加失败详情:', details)
     } else {
-      ElMessage.error(response.message || '添加失败')
+      ElMessage.warning(`部分成功：成功 ${successList.length} 条，失败 ${failedList.length} 条`)
+      const details = failedList.map(f => `${f.hostname}(${f.ip}): ${f.reason}`).join('\n')
+      console.error('失败详情:', details)
     }
+    hostsDialogVisible.value = false
   } catch (error) {
     ElMessage.error(error.response?.data?.message || '添加到Hosts失败')
   } finally {
@@ -1513,7 +1502,7 @@ const openHostsManageDialog = async () => {
       page: 1,
       per_page: 1000
     })
-    if (response.code === 'success' && response.data?.items) {
+    if (response.data?.items) {
       remoteHostsList.value = response.data.items
       if (remoteHostsList.value.length > 0) {
         hostsManageForm.value.host_id = remoteHostsList.value[0].id
@@ -1550,7 +1539,7 @@ const searchInHosts = async () => {
       page_size: 1000
     })
 
-    if (response.code === 'success' && response.data) {
+    if (response.data) {
       const foundRecords = response.data.records || []
       hostsManageSearched.value = true
       // 标记每条记录是否在hosts中
@@ -1589,19 +1578,15 @@ const deleteFromHosts = async () => {
       .map(r => `${r.ip} ${base ? `${r.hostname}.${base}` : r.hostname}\n`)
       .join('')
 
-    const response = await hostsApi.bulkDeleteHosts({
+    await hostsApi.bulkDeleteHosts({
       host_id: hostsManageForm.value.host_id,
       raw_data: rawData,
       base_domain: ''
     })
 
-    if (response.code === 'success') {
-      ElMessage.success(`成功删除 ${selected.length} 条Hosts记录`)
-      // 重新查找更新状态
-      await searchInHosts()
-    } else {
-      ElMessage.error(response.message || '删除失败')
-    }
+    ElMessage.success(`成功删除 ${selected.length} 条Hosts记录`)
+    // 重新查找更新状态
+    await searchInHosts()
   } catch (error) {
     ElMessage.error(error.response?.data?.message || '删除Hosts失败')
   } finally {
@@ -1614,11 +1599,7 @@ const fetchNodes = async () => {
   nodesLoading.value = true
   try {
     const response = await opApi.getNodes()
-    if (response.code === 'success') {
-      nodeList.value = response.data || []
-    } else {
-      ElMessage.error(response.message || '获取节点列表失败')
-    }
+    nodeList.value = response.data || []
   } catch (error) {
     ElMessage.error(error.response?.data?.message || '获取节点列表失败')
   } finally {
@@ -1684,17 +1665,13 @@ const runPing = async () => {
   pingResults.value = []
   try {
     const response = await opApi.pingHosts({ ips, count: pingForm.value.count })
-    if (response.code === 'success') {
-      pingResults.value = response.data || []
-      const reachableCount = pingResults.value.filter(r => r.reachable).length
-      const errorCount = pingResults.value.filter(r => r.error).length
-      if (errorCount > 0) {
-        ElMessage.warning(`拨测完成：${reachableCount}/${pingResults.value.length} 可达，${errorCount} 条拨测出错`)
-      } else {
-        ElMessage.success(`拨测完成：${reachableCount}/${pingResults.value.length} 可达`)
-      }
+    pingResults.value = response.data || []
+    const reachableCount = pingResults.value.filter(r => r.reachable).length
+    const errorCount = pingResults.value.filter(r => r.error).length
+    if (errorCount > 0) {
+      ElMessage.warning(`拨测完成：${reachableCount}/${pingResults.value.length} 可达，${errorCount} 条拨测出错`)
     } else {
-      ElMessage.error(response.message || '拨测失败')
+      ElMessage.success(`拨测完成：${reachableCount}/${pingResults.value.length} 可达`)
     }
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'Ping拨测失败')
@@ -1747,14 +1724,10 @@ const runDnsCheck = async () => {
       base_domain: dnsForm.value.baseDomain.trim(),
       dns_server: dnsForm.value.dnsServer.trim() || null
     })
-    if (response.code === 'success') {
-      dnsResult.value = response.data
-      const results = response.data?.results || []
-      const resolvedCount = results.filter(r => r.resolved).length
-      ElMessage.success(`检查完成：${resolvedCount}/${results.length} 个有解析`)
-    } else {
-      ElMessage.error(response.message || 'DNS检查失败')
-    }
+    dnsResult.value = response.data
+    const results = response.data?.results || []
+    const resolvedCount = results.filter(r => r.resolved).length
+    ElMessage.success(`检查完成：${resolvedCount}/${results.length} 个有解析`)
   } catch (error) {
     ElMessage.error(error.response?.data?.message || 'DNS检查失败')
   } finally {

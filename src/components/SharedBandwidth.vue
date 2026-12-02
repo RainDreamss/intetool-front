@@ -627,20 +627,18 @@ onBeforeUnmount(() => {
 const fetchAccounts = async () => {
   const res = await bandwidthApi.fetchAccounts()
   console.log(res)
-  if (res.code === 'success') {
-    // 只保留后端 cloud_monitor 支持的厂商账号，避免选中后查询必然失败
-    accounts.value = res.data.items
-      .filter(item => SUPPORTED_PROVIDERS.includes(item.cloud_provider))
-      .map(item => ({
-        value: item.en_name,
-        label: item.cn_name,
-        cloud_provider: item.cloud_provider
-      }))
-    console.log(accounts.value)
-    // 默认选中列表首个账号；当前选择在列表中仍有效时不覆盖
-    if (!accounts.value.some(item => item.value === account.value)) {
-      account.value = accounts.value.length ? accounts.value[0].value : ''
-    }
+  // 只保留后端 cloud_monitor 支持的厂商账号，避免选中后查询必然失败
+  accounts.value = res.data.items
+    .filter(item => SUPPORTED_PROVIDERS.includes(item.cloud_provider))
+    .map(item => ({
+      value: item.en_name,
+      label: item.cn_name,
+      cloud_provider: item.cloud_provider
+    }))
+  console.log(accounts.value)
+  // 默认选中列表首个账号；当前选择在列表中仍有效时不覆盖
+  if (!accounts.value.some(item => item.value === account.value)) {
+    account.value = accounts.value.length ? accounts.value[0].value : ''
   }
 }
 
@@ -676,17 +674,15 @@ const fetchRegions = async () => {
       res = await bandwidthApi.fetchRegions()
     }
     console.log(res)
-    if (res.code === 'success') {
-      regions.value = res.data.map(item => {
-        if (provider === 'volcengine') {
-          // 火山云新接口仅返回 region_id，名称与值相同
-          const rid = item.region_id || item.RegionId
-          return { value: rid, label: rid }
-        }
-        return { value: item.RegionId, label: item.LocalName }
-      })
-      filterList.value = [...regions.value]
-    }
+    regions.value = res.data.map(item => {
+      if (provider === 'volcengine') {
+        // 火山云新接口仅返回 region_id，名称与值相同
+        const rid = item.region_id || item.RegionId
+        return { value: rid, label: rid }
+      }
+      return { value: item.RegionId, label: item.LocalName }
+    })
+    filterList.value = [...regions.value]
   } catch (error) {
     console.error('获取地域失败:', error)
     if (error.response?.data?.message) {
@@ -713,12 +709,10 @@ const fetchPackages = async () => {
       data.region_id = region_id.value
     }
     const res = await bandwidthApi.fetchPackages(data)
-    if (res.code === 'success') {
-      packages.value = (res.data.items || []).map(item => {
-        const { full, initials } = toPinyinKeys(item.name || '')
-        return { ...item, _pyFull: full, _pyInitials: initials }
-      })
-    }
+    packages.value = (res.data.items || []).map(item => {
+      const { full, initials } = toPinyinKeys(item.name || '')
+      return { ...item, _pyFull: full, _pyInitials: initials }
+    })
   } catch (error) {
     console.error('获取带宽包列表失败:', error)
     ElMessage.error(error.response?.data?.message || '获取带宽包列表失败，请稍后重试')
@@ -1077,7 +1071,7 @@ const query = async () => {
     // 处理查询结果
     console.log('查询结果:', res.data)
     
-    if (res.code === 'success' && res.data) {
+    if (res.data) {
       let rawItems = []
       let rawSummary = null
       

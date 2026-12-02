@@ -195,16 +195,6 @@ const passwordRules = {
 // 加载用户信息
 const loadUserInfo = async () => {
   try {
-    // 首先检查localStorage中是否有token
-    const token = localStorage.getItem('authToken')
-    if (!token) {
-      console.log('localStorage中没有token，显示登录提醒')
-      ElMessage.warning('请先登录')
-      // 触发登录弹窗显示事件
-      window.dispatchEvent(new CustomEvent('show-login-dialog'))
-      return
-    }
-    
     // 优先从全局store获取用户信息
     if (currentUserInfo.value) {
       console.log('从全局store获取用户信息:', currentUserInfo.value)
@@ -221,7 +211,6 @@ const loadUserInfo = async () => {
     const response = await userApi.getUserInfo()
     console.log('获取用户信息成功:', response)
     
-    // 假设响应格式为 { code: 'success', data: {...} }
     if (response.data) {
       profileForm.username = response.data.username || ''
       profileForm.usernick = response.data.usernick || ''
@@ -233,10 +222,9 @@ const loadUserInfo = async () => {
         userStore.updateUser(response.data)
       }
     }
-  } catch (error) {{
-      console.error('获取用户信息失败:', error)
-      ElMessage.error('获取用户信息失败')
-    }
+  } catch (error) {
+    console.error('获取用户信息失败:', error)
+    ElMessage.error('获取用户信息失败')
   }
 }
 
@@ -271,10 +259,9 @@ const updateProfile = async () => {
     // 刷新本地表单数据
     await loadUserInfo()
     
-  } catch (error) {{
-      console.error('更新个人信息失败:', error)
-      ElMessage.error('更新个人信息失败')
-    }
+  } catch (error) {
+    console.error('更新个人信息失败:', error)
+    ElMessage.error('更新个人信息失败')
   } finally {
     profileLoading.value = false
   }

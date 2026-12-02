@@ -25,7 +25,7 @@
     </div>
 
     <el-table :data="mailboxList" stripe v-loading="loading" style="width: 100%">
-      <el-table-column type="index" :index="indexMethod" label="序号" width="80" />
+      <el-table-column type="index" label="序号" width="80" />
       <el-table-column prop="email_address" label="邮箱地址" />
       <el-table-column prop="description" label="描述" show-overflow-tooltip />
       <el-table-column prop="imap_server" label="IMAP服务器" />
@@ -196,17 +196,12 @@ const fetchMailboxes = async () => {
     
     const response = await emailApi.getMailboxes(params)
     
-    if (response.code === 'success') {
-      // 为每个邮箱账户添加序号
-      mailboxList.value = response.data.items || []
-      pagination.total = response.data.pagination?.total || 0
-    } else {
-      ElMessage.error(response.message || '获取邮箱列表失败')
-    }
-  } catch (error) {{
-      console.error('获取邮箱列表失败:', error)
-      ElMessage.error('获取邮箱列表失败')
-    }
+    // 为每个邮箱账户添加序号
+    mailboxList.value = response.data.items || []
+    pagination.total = response.data.pagination?.total || 0
+  } catch (error) {
+    console.error('获取邮箱列表失败:', error)
+    ElMessage.error('获取邮箱列表失败')
   } finally {
     loading.value = false
   }
@@ -278,7 +273,8 @@ const handleSubmit = async () => {
       }
       dialogVisible.value = false
       fetchMailboxes()
-    } catch (error) {if (error.response?.data?.message) {
+    } catch (error) {
+      if (error.response?.data?.message) {
         ElMessage.error(error.response.data.message)
       } else {
         console.error('提交失败:', error)

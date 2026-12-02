@@ -516,7 +516,7 @@ const fetchAccounts = async (query) => {
       ...(query ? { en_name: query } : {})
     }
     const response = await cloudAccountApi.getCloudAccounts(params)
-    if (response.code === 'success' && response.data && response.data.items) {
+    if (response.data?.items) {
       accountList.value = response.data.items
       queryForm.value.selectedProvider = ['aliyun']
       // 按账号选默认全选所有账号（必须放在最后，避免 handleProviderChange 覆盖）
@@ -573,24 +573,19 @@ const handleQuery = async () => {
 
     const response = await ramUserApi.batchQueryRamUsers(requestData)
     
-    if (response.code === 'success') {
-      queryResults.value = response.data || []
-      
-      // 统计查询结果
-      const totalUsers = queryResults.value.reduce((sum, result) => {
-        return sum + (result.users ? result.users.length : 0)
-      }, 0)
-      
-      const errorCount = queryResults.value.filter(r => r.error).length
-      
-      if (totalUsers > 0) {
-        ElMessage.success(`查询成功，共 ${totalUsers} 个RAM用户${errorCount > 0 ? `，${errorCount} 个账号查询失败` : ''}`)
-      } else {
-        ElMessage.info('未查询到RAM用户')
-      }
+    queryResults.value = response.data || []
+
+    // 统计查询结果
+    const totalUsers = queryResults.value.reduce((sum, result) => {
+      return sum + (result.users ? result.users.length : 0)
+    }, 0)
+
+    const errorCount = queryResults.value.filter(r => r.error).length
+
+    if (totalUsers > 0) {
+      ElMessage.success(`查询成功，共 ${totalUsers} 个RAM用户${errorCount > 0 ? `，${errorCount} 个账号查询失败` : ''}`)
     } else {
-      ElMessage.error(response.message || '查询失败')
-      queryResults.value = []
+      ElMessage.info('未查询到RAM用户')
     }
   } catch (error) {
     console.error('查询失败:', error)

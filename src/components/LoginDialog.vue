@@ -93,13 +93,7 @@ const handleLogin = async () => {
     // 发起登录请求
     const res = await userApi.login(loginForm)
     console.log('LoginDialog: 登录响应', res)
-    
-    // 解析API响应格式
-    if (res.code !== 'success') {
-      console.log('LoginDialog: 登录失败', res)
-      throw new Error(res.message || '登录失败')
-    }
-    
+
     const { data } = res
     const { access_token, token_type, expires_in, user } = data
     
