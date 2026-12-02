@@ -194,12 +194,7 @@ const fetchGroups = async () => {
     
     
   } catch (error) {
-    if (error.response?.data?.code === 'Resource_Not_Found') {
-      ElMessage.warning('分组不存在')
-    } else {
-      console.error('获取分组列表失败:', error)
-      ElMessage.error('获取分组列表失败')
-    }
+    console.error('获取分组列表失败:', error)
   } finally {
     loading.value = false
   }
@@ -261,12 +256,7 @@ const handleDelete = async (row) => {
     fetchGroups()
   } catch (error) {
     if (error !== 'cancel') {
-      if (error.response?.status === 401) {
-        ElMessage.error('请重新登录')
-      } else {
-        console.error('删除分组失败:', error)
-        ElMessage.error('删除分组失败')
-      }
+      console.error('删除分组失败:', error)
     }
   }
 }
@@ -299,12 +289,7 @@ const handleSubmit = async () => {
       fetchGroups()
     }
   } catch (error) {
-    if (error.response?.data?.code === 'Conflict') {
-      ElMessage.error('分组名已存在')
-    } else {
-      console.error('提交失败:', error)
-      ElMessage.error('提交失败')
-    }
+    console.error('提交失败:', error)
   } finally {
     submitting.value = false
   }
@@ -445,7 +430,6 @@ const exportAllData = async () => {
     ElMessage.success(`成功导出全部数据 ${excelData.length} 条记录`)
   } catch (error) {
     console.error('导出Excel失败:', error)
-    ElMessage.error('导出Excel失败')
   } finally {
     exporting.value = false
   }

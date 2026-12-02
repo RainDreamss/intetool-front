@@ -292,7 +292,6 @@ const fetchData = async () => {
     pagination.total = response.data.pagination.total || 0
   } catch (error) {
     console.error('获取数据失败:', error)
-    ElMessage.error('获取数据失败')
   } finally {
     loading.value = false
   }
@@ -364,7 +363,6 @@ const handleDelete = async (row) => {
   } catch (error) {
     if (error !== 'cancel') {
       console.error('删除失败:', error)
-      ElMessage.error('删除失败')
     }
   }
 }
@@ -400,11 +398,6 @@ const handleSubmit = async () => {
     fetchData()
   } catch (error) {
     console.error('操作失败:', error)
-    if (error.response?.status === 409) {
-      ElMessage.error('英文名已存在，请更换')
-    } else {
-      ElMessage.error(error.message || '操作失败')
-    }
   } finally {
     submitLoading.value = false
   }

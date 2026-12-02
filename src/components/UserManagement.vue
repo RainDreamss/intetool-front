@@ -429,13 +429,7 @@ const loadUserList = async () => {
       pagination.total = response.data.pagination.total || 0
     }
   } catch (error) {
-    if (error.response?.data) {
-      console.error('获取用户列表失败:', error.response.data)
-      ElMessage.error(error.response.data.message || '获取用户列表失败')
-    } else {
-      console.error('获取用户列表失败:', error)
-      ElMessage.error('获取用户列表失败')
-    }
+    console.error('获取用户列表失败:', error)
   } finally {
     loading.value = false
   }
@@ -543,7 +537,6 @@ const handleToggleStatus = async (user) => {
   } catch (error) {
     if (error !== 'cancel') {
       console.error('切换用户状态失败:', error)
-      ElMessage.error('操作失败')
     }
   }
 }
@@ -568,10 +561,8 @@ const handleDeleteUser = async (user) => {
     loadUserList()
     
   } catch (error) {
-    if (error !== 'cancel') {{
-        console.error('删除用户失败:', error)
-        ElMessage.error('删除失败')
-      }
+    if (error !== 'cancel') {
+      console.error('删除用户失败:', error)
     }
   }
 }
@@ -631,7 +622,6 @@ const handleSaveUser = async () => {
     
   } catch (error) {
     console.error('保存用户失败:', error)
-    ElMessage.error('保存失败')
   } finally {
     dialogLoading.value = false
   }
@@ -664,7 +654,6 @@ const confirmResetPassword = async () => {
     
   } catch (error) {
     console.error('重置密码失败:', error)
-    ElMessage.error('重置密码失败')
   } finally {
     resetLoading.value = false
   }

@@ -501,7 +501,6 @@ const fetchAccounts = async () => {
     }
   } catch (error) {
     console.error('获取账号列表失败:', error)
-    ElMessage.error(error.response?.data?.message || '获取账号列表失败')
     accountList.value = []
   } finally {
     accountsLoading.value = false
@@ -521,7 +520,6 @@ const fetchRegions = async () => {
     queryForm.value.region_id = regions.value.length ? regions.value[0].value : ''
   } catch (error) {
     console.error('获取地域列表失败:', error)
-    ElMessage.error(error.response?.data?.message || '获取地域列表失败')
   }
 }
 
@@ -603,7 +601,6 @@ const handleQuery = async () => {
       }
     } catch (error) {
       console.error('查询失败:', error)
-      ElMessage.error('查询失败')
       tableData.value = []
     } finally {
       loading.value = false
@@ -656,7 +653,6 @@ const handleQuery = async () => {
       }
     } catch (error) {
       console.error('查询失败:', error)
-      ElMessage.error('查询失败')
       tableData.value = []
     } finally {
       loading.value = false

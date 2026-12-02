@@ -226,7 +226,6 @@ const fetchBots = async () => {
     pagination.total = response.data.pagination?.total || 0
   } catch (error) {
     console.error('获取机器人列表失败:', error)
-    ElMessage.error('获取机器人列表失败')
   } finally {
     loading.value = false
   }
@@ -305,12 +304,7 @@ const handleSubmit = async () => {
       dialogVisible.value = false
       fetchBots()
     } catch (error) {
-      if (error.response?.data?.message) {
-        ElMessage.error(error.response.data.message)
-      } else {
-        console.error('提交失败:', error)
-        ElMessage.error(isEdit.value ? '更新失败' : '创建失败')
-      }
+      console.error('提交失败:', error)
     } finally {
       submitLoading.value = false
     }
@@ -335,11 +329,6 @@ const handleDelete = async (row) => {
   } catch (error) {
     if (error !== 'cancel') {
       console.error('删除失败:', error)
-      if (error.response?.data?.message) {
-        ElMessage.error(error.response.data.message)
-      } else {
-        ElMessage.error('删除失败')
-      }
     }
   }
 }

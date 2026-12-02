@@ -492,7 +492,7 @@ const handleBatchDelete = async () => {
     }
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('批量删除失败: ' + (error.response?.data?.message || error.message))
+      console.error('批量删除失败:', error)
     }
   } finally {
     loading.submit = false
@@ -553,7 +553,7 @@ const fetchRemoteHosts = async () => {
       }
     }
   } catch (error) {
-    ElMessage.error('获取远程主机列表失败: ' + (error.response?.data?.message || error.message))
+    console.error('获取远程主机列表失败:', error)
   } finally {
     loading.hosts = false
   }
@@ -614,7 +614,7 @@ const handleHostSubmit = async () => {
         hostDialogVisible.value = false
         await fetchRemoteHosts() // 重新获取主机列表
       } catch (error) {
-        ElMessage.error('操作失败: ' + (error.response?.data?.message || error.message))
+        console.error('操作失败:', error)
       } finally {
         loading.dialog = false
       }
@@ -647,7 +647,7 @@ const handleDeleteHost = async () => {
     hostaddr.value = ''
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('操作失败: ' + (error.response?.data?.message || error.message))
+      console.error('操作失败:', error)
     }
   } finally {
     loading.dialog = false
@@ -688,7 +688,7 @@ const handleDeleteRecord = async (record) => {
     }
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('操作失败: ' + (error.response?.data?.message || error.message))
+      console.error('操作失败:', error)
     }
   } finally {
     loading.submit = false
@@ -745,7 +745,6 @@ const queryConfig = async () => {
       hostRecords.value = []
     }
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '查询Hosts配置失败')
     resultData.value = error.message
     hostRecords.value = []
     console.error('查询Hosts配置失败:', error)
@@ -831,7 +830,6 @@ const applyBatchQuery = async () => {
     } else {
       errorMsg += '未知错误'
     }
-    ElMessage.error(errorMsg)
     console.error('批量查询失败:', error)
     resultData.value = errorMsg
     hostRecords.value = []
@@ -1046,7 +1044,6 @@ const exportAllData = async () => {
     }
   } catch (error) {
     console.error('导出全部数据失败:', error)
-    ElMessage.error('导出全部数据失败，请稍后重试')
   } finally {
     exporting.value = false
   }
@@ -1136,7 +1133,6 @@ const submitConfig = async () => {
       ElMessage.warning(`部分添加成功：成功 ${successList.length} 条，失败 ${failedList.length} 条`)
     }
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '提交Hosts配置失败')
     resultData.value = error.message
     console.error('提交Hosts配置失败:', error)
   } finally {

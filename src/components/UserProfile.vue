@@ -224,7 +224,6 @@ const loadUserInfo = async () => {
     }
   } catch (error) {
     console.error('获取用户信息失败:', error)
-    ElMessage.error('获取用户信息失败')
   }
 }
 
@@ -261,7 +260,6 @@ const updateProfile = async () => {
     
   } catch (error) {
     console.error('更新个人信息失败:', error)
-    ElMessage.error('更新个人信息失败')
   } finally {
     profileLoading.value = false
   }
@@ -314,7 +312,6 @@ const changePassword = async () => {
     
   } catch (error) {
     console.error('修改密码失败:', error)
-    ElMessage.error('修改密码失败')
   } finally {
     passwordLoading.value = false
   }

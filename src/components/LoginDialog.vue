@@ -151,8 +151,6 @@ const handleLogin = async () => {
     console.error('LoginDialog: 登录失败', error)
     if (error.response?.status === 401) {
       ElMessage.error('用户名或密码错误')
-    } else {
-      ElMessage.error('登录失败，请重试')
     }
     loading.value = false
   }

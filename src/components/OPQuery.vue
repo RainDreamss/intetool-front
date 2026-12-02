@@ -1186,7 +1186,6 @@ const doQuery = async (quiet = false) => {
     }
   } catch (error) {
     console.error('查询失败:', error)
-    ElMessage.error(error.response?.data?.message || '查询失败')
     tableData.value = []
     missingItems.value = []
     total.value = 0
@@ -1418,7 +1417,7 @@ const openHostsDialog = async () => {
       }
     }
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '获取远程主机列表失败')
+    console.error('获取远程主机列表失败:', error)
   } finally {
     hostsLoading.value = false
   }
@@ -1460,7 +1459,7 @@ const submitToHosts = async () => {
     }
     hostsDialogVisible.value = false
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '添加到Hosts失败')
+    console.error('添加到Hosts失败:', error)
   } finally {
     hostsSubmitting.value = false
   }
@@ -1509,7 +1508,7 @@ const openHostsManageDialog = async () => {
       }
     }
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '获取远程主机列表失败')
+    console.error('获取远程主机列表失败:', error)
   } finally {
     hostsLoading.value = false
   }
@@ -1555,7 +1554,7 @@ const searchInHosts = async () => {
       ElMessage.error(response.message || '查找失败')
     }
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '查找Hosts失败')
+    console.error('查找Hosts失败:', error)
   } finally {
     hostsSearching.value = false
   }
@@ -1588,7 +1587,7 @@ const deleteFromHosts = async () => {
     // 重新查找更新状态
     await searchInHosts()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '删除Hosts失败')
+    console.error('删除Hosts失败:', error)
   } finally {
     hostsDeleting.value = false
   }
@@ -1601,7 +1600,7 @@ const fetchNodes = async () => {
     const response = await opApi.getNodes()
     nodeList.value = response.data || []
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '获取节点列表失败')
+    console.error('获取节点列表失败:', error)
   } finally {
     nodesLoading.value = false
   }
@@ -1674,7 +1673,7 @@ const runPing = async () => {
       ElMessage.success(`拨测完成：${reachableCount}/${pingResults.value.length} 可达`)
     }
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Ping拨测失败')
+    console.error('Ping拨测失败:', error)
   } finally {
     pingLoading.value = false
   }
@@ -1729,7 +1728,7 @@ const runDnsCheck = async () => {
     const resolvedCount = results.filter(r => r.resolved).length
     ElMessage.success(`检查完成：${resolvedCount}/${results.length} 个有解析`)
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'DNS检查失败')
+    console.error('DNS检查失败:', error)
   } finally {
     dnsLoading.value = false
   }

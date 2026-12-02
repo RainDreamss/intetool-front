@@ -685,11 +685,6 @@ const fetchRegions = async () => {
     filterList.value = [...regions.value]
   } catch (error) {
     console.error('获取地域失败:', error)
-    if (error.response?.data?.message) {
-      ElMessage.error(error.response.data.message)
-    } else {
-      ElMessage.error('获取地域失败，请稍后重试')
-    }
   }
 }
 
@@ -715,7 +710,6 @@ const fetchPackages = async () => {
     })
   } catch (error) {
     console.error('获取带宽包列表失败:', error)
-    ElMessage.error(error.response?.data?.message || '获取带宽包列表失败，请稍后重试')
   } finally {
     packagesLoading.value = false
   }
@@ -1117,13 +1111,8 @@ const query = async () => {
     }
     
   } catch (error) {
-    console.log('查询失败:', error)
+    console.error('查询失败:', error)
     showFilter.value = false
-    if (error.response?.data?.message) {
-      ElMessage.error(error.response.data.message)
-    } else {
-      ElMessage.error('查询失败，请稍后重试')
-    }
   } finally {
     loading.value = false
   }
