@@ -3,6 +3,8 @@ InteTool 前端是 [intetool-backend](https://github.com/RainReam233/intetool-ba
 
 > 仓库Fork源:gitee `inte-tool-master`，接口契约以后端仓库 `docs/` 为准。
 
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
 ## 特性
 - 多云资源视图：云账号（AK/SK）管理、共享带宽包与 EIP 带宽排行、公网 IP 定位与实例查询、RAM 子用户批量查询
 - 远程主机运维：SSH 凭证托管，`/etc/hosts` 批量查看与改写
@@ -56,18 +58,25 @@ python run.py          # 默认 :5000，需先装好后端依赖
 npm run build          # 产物在 dist/，纯静态文件
 ```
 
-`dist/` 由 nginx 托管，`/api` 反向代理到后端服务；单页应用需配 `try_files $uri $uri/ /index.html` 兜底 history 路由。配置样例与容器化方案见 [`docs/deployment.md`](docs/deployment.md)。
+`dist/` 由 nginx 托管，`/api` 反向代理到后端服务；单页应用需配 `try_files $uri $uri/ /index.html` 兜底 history 路由。
+
+三种部署形态 —— 本机测试（systemd 托管 dev server）、单机 nginx、容器化 + CI —— 的配置样例与验证清单见 [`docs/deployment.md`](docs/deployment.md)。
 
 ## 文档导航
 | 文档 | 内容 |
 |------|------|
 | [`docs/README.md`](docs/README.md) | 前端文档索引 + 后端文档指引 |
 | [`docs/development.md`](docs/development.md) | 环境搭建、代理与 env 变量、项目结构与页面清单、开发约定、新增页面 SOP |
-| [`docs/deployment.md`](docs/deployment.md) | 构建产物、nginx 配置、容器化与 CI 方案 |
+| [`docs/deployment.md`](docs/deployment.md) | 三种部署形态（本机测试 systemd / 单机 nginx / 容器化与 CI）、构建产物、验证清单 |
 | [`docs/api_mapping.md`](docs/api_mapping.md) | 接口 ↔ service ↔ 页面 对照表 |
 | [`tests/README.md`](tests/README.md) | 测试选型结论与分层策略 |
 | [后端 `docs/README.md`](https://github.com/RainReam233/intetool-backend/blob/main/docs/README.md) | 后端全量接口速查表与通用约定（接口契约唯一来源） |
 | [`CHANGELOG.md`](CHANGELOG.md) | 对外变更日志 |
 
 ## 变更日志
+
 见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 许可证
+
+本项目基于 Apache License 2.0 开源，详见 [LICENSE](LICENSE)。

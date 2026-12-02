@@ -64,7 +64,7 @@ Flask 后端（127.0.0.1:5000，intetool.service）
 | 生产（容器） | nginx `location /api/` | 镜像内 `nginx.conf`，见 [`deployment.md`](deployment.md) |
 | 绕过前端直接调后端 | 不转发 | `curl http://127.0.0.1:5000/api/...`，自己带 `Authorization: Bearer <token>` |
 
-用 systemd 起服务时，`sudo systemctl start intetool-front` 会通过 `Wants=` 顺带拉起后端 `intetool.service`，不必手动起两次；反向不成立，`stop` 前端不会停后端（联调时常常只想重启前端）。unit 文件不随仓库发布，按需自行编写。
+用 systemd 托管 dev server 时的起停命令、与后端 `intetool.service` 的联动方向、内存闸与 unit 文件位置，全部见 [`deployment.md`](deployment.md) 第二节，本文件不重复。unit 不随仓库发布。
 
 验证链路是否通（后端已起的前提下）：
 

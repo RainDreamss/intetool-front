@@ -4,22 +4,64 @@
 
 ---
 
-## 一、部署共识
+## 一、部署形态与共识
+
+本文覆盖三种部署形态，职责与落地状态如下：
+
+| 形态 | 用途 | 状态 | 章节 |
+|---|---|---|---|
+| 本机测试部署 | WSL 上用 systemd 托管 dev server，做联调与逐页回归 | 已在用 | 第二节 |
+| 单机部署 | 一台机器上 nginx 托管 `dist/` 并反代 `/api`，不依赖 docker | 配置样例就绪，未落地 | 第三、四节 |
+| 容器部署 | GitHub Actions 构建镜像推阿里云 ACR，部署端 compose 起服务 | 规划中 | 第五、六节 |
+
+三种形态共用第三节的构建产物与第七节的验证清单。
+
+既有共识：
 
 | 项 | 结论 |
 |---|---|
 | 生产落位 | crazysurface（4c8g），局域网内部「线上环境」，不对公网暴露 |
-| 形态 | 容器化 docker-compose：`backend`（gunicorn）+ `frontend`（nginx 托管 dist）+ `mysql` + `email-forwarder` |
+| 容器编排 | docker-compose：`backend`（gunicorn）+ `frontend`（nginx 托管 dist）+ `mysql` + `email-forwarder` |
 | 镜像构建 | GitHub Actions 构建并推送阿里云 ACR（已开通，只用 ACR，不用 ghcr） |
 | compose 归属 | 前端服务纳入后端仓库 `intetool-backend/docker-compose.yaml`，镜像从 ACR 拉取 |
-| 开发机 | WSL 只做开发态，不装 docker、不部署 nginx，镜像一律 CI 构建 |
-| 裸机路线 | 废弃。flask debug 直跑 + 宿主机 nginx 的前公司形态不再维护 |
+| 开发机 | WSL 只做开发态，不装 docker，镜像一律 CI 构建 |
+| 前公司形态 | flask debug 直跑 + 宿主机 nginx 的老生产路线不再维护，仅作反代写法参考（见第四节末） |
 
-上述容器化条目均待实施。
+上述单机与容器形态均待实施。
 
 ---
 
-## 二、构建产物
+## 二、本机测试部署（systemd）
+
+开发态的 dev server 已包成 systemd 服务，给人和 agent 共用一个与会话无关的句柄：双方用同一组命令管控，进程不绑定任何一方的终端或 agent 会话（agent 用后台方式跑的话，进程会绑在那一轮工具调用上，人既看不见也控不了）。
+
+unit 源文件在 `backup/local/intetool-front.service`（不入库：这是本机测试便利，不是交付形态），已安装到 `/etc/systemd/system/intetool-front.service`。
+
+```bash
+sudo systemctl start intetool-front               # 起
+sudo systemctl stop intetool-front                # 停
+systemctl status intetool-front                   # 状态 + 最近几行日志
+journalctl -u intetool-front -f                   # 跟日志（webpack 编译进度与报错都在这）
+systemctl show intetool-front -p MemoryCurrent    # 实时内存占用
+```
+
+浏览器访问 `http://localhost:8080`（`HOST=0.0.0.0`，Windows 侧浏览器经 WSL localhost 转发可直接访问，局域网设备也能用 IP 访问；只想本机访问就把 unit 里的 HOST 改 127.0.0.1）。
+
+约定：
+
+- 未 enable，不随 WSL 自启；测试完 stop，与后端 `intetool.service` 同一习惯
+- `start` 会通过 `Wants=intetool.service` + `After=` 顺带拉起后端，不必手动起两次；反向不成立，`stop` 前端不会停后端（联调时常常只想重启前端）。只用 curl 调接口时可单起后端：`sudo systemctl start intetool`
+- 对后端是单向弱依赖：后端 unit 不存在时前端照样能起，只是所有 `/api` 请求 502
+- `Restart=on-failure` + 120 秒内最多重启 3 次；动手前先 `status` 确认当前状态，别假设
+- `MemoryMax=1800M` / `MemorySwapMax=512M`：把 webpack 内存爆掉的破坏范围限制在本服务内，不拖垮整个 WSL。实测稳定运行 `MemoryCurrent` 约 613MB，上限有充足余量；被 cgroup OOM 杀时 `journalctl` 里会有 memory limit 记录，此时要么先腾内存要么调高上限
+- WSL 可用内存过低时 webpack 首次编译会失败，先腾内存，或调高 `C:\Users\<用户>\.wslconfig` 的 `memory=` 后 `wsl --shutdown` 重启 WSL
+- 改 unit 的流程：改 `backup/local/intetool-front.service` → `sudo cp` 到 `/etc/systemd/system/` → `sudo systemctl daemon-reload` → `sudo systemctl restart intetool-front`
+
+链路已验证通（2026-11-26）：服务起来后 `curl -i http://localhost:8080/api/me` 返回后端 401 JSON（`server: gunicorn`、带 `trace_id`），证明 devServer 代理 → gunicorn 全链路正常。逐页 UI 回归尚未做完，清单见 `TODO.md`。
+
+---
+
+## 三、构建产物
 
 ```bash
 npm ci
@@ -30,12 +72,12 @@ npm run build          # 输出 dist/
 
 构建前必须确认：
 
-- `.env` 中不含 `NODE_ENV`：Vue CLI 由 mode 推断，写死会让 `npm run build` 产出未压缩的非生产构建。首次构建后按第六节第 5 条实测产物是否压缩。
+- `.env` 中不含 `NODE_ENV`：Vue CLI 由 mode 推断，写死会让 `npm run build` 产出未压缩的非生产构建。首次构建后按第七节第 5 条实测产物是否压缩。
 - `VUE_APP_BASE_API=/api`，生产走相对路径 + nginx 反代，不要写绝对后端地址。
 
 ---
 
-## 三、nginx 托管
+## 四、nginx 托管
 
 两个必须处理的点：
 
@@ -88,7 +130,7 @@ server {
 
 ---
 
-## 四、Dockerfile 规划
+## 五、Dockerfile 规划
 
 多阶段构建，未落地：
 
@@ -119,7 +161,7 @@ EXPOSE 80
 
 ---
 
-## 五、CI/CD 规划
+## 六、CI/CD 规划
 
 GitHub Actions 单条流水线，未落地：
 
@@ -134,7 +176,7 @@ push / tag → npm ci → npm run lint（--no-fix）→ npm run build → docker
 
 ---
 
-## 六、部署验证清单
+## 七、部署验证清单
 
 镜像跑起来后按序确认：
 
