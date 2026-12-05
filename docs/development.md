@@ -140,7 +140,6 @@ intetool-front/
 | `/hosts-management` | HostsManagement.vue | 远程主机 SSH 凭证与 `/etc/hosts` 批量管理 | admin / oper |
 | `/public-ip` | PublicIP.vue | 公网 IP 定位与实例查询 | admin / oper |
 | `/ram-user-query` | RamUserQuery.vue | RAM 子用户批量查询 | admin / oper |
-| `/cloud-monitor` | CloudMonitor.vue | 云监控（`el-empty` 占位，尚无实现） | admin / oper |
 | `/password-generator` | PasswordGenerator.vue | 密码生成器 | admin / oper |
 | `/user-profile` | UserProfile.vue | 个人信息（头像下拉进入） | 登录用户 |
 | `/user-management` | UserManagement.vue | 用户管理 | admin / oper |
@@ -155,7 +154,7 @@ intetool-front/
 
 ### 组件
 
-- 统一用 Composition API + `<script setup>`；存量文件里混有 Options API 与双 `<script>` 块（如遗留的 `components/index.vue`），新写的一律 `<script setup>`。
+- 统一用 Composition API + `<script setup>`；存量文件里混有 Options API（如 `Dashboard.vue`），新写的一律 `<script setup>`。
 - 页面级组件放 `src/components/`，一个路由一个文件，文件名用大驼峰并与路由 `name` 对应。仅被单个页面使用的子面板放同名子目录（现有 `components/email/`）。
 - UI 一律用 element-plus，图标从 `@element-plus/icons-vue` 按需 import（全局注册见 `main.js`，图标未全局注册）。
 - 样式写 `<style scoped>`；`App.vue` 的全局样式承载布局壳与折叠态菜单的穿透规则，改侧边栏前先读那一段注释。
@@ -199,3 +198,16 @@ npx vue-cli-service lint --no-fix   # 只报不改，提交前自查用
 规则集为 `plugin:vue/vue3-essential` + `eslint:recommended`，未加额外自定义规则；`npm run serve` 默认开启 `lintOnSave`，编译期错误会直接打在页面上。`plugin:vue/vue3-essential` 已带 browser 环境，大量使用 `document` / `window` / `localStorage` 的文件不会报 no-undef，无需在 `eslintConfig` 里补 `env`。
 
 测试框架选定 vitest + @vue/test-utils，依赖尚未装入 `package.json`（避免与 `package-lock.json` 不同步导致 `npm ci` 失败）。安装命令与运行方式见 [`../tests/README.md`](../tests/README.md)。
+
+---
+
+## 七、视觉设计规范
+
+设计语言的载体是 [`../src/styles/theme.css`](../src/styles/theme.css)（`--it-*` token 的唯一定义处，同文件同步覆盖 element-plus 的 `--el-*`）与 [`../src/utils/chartTheme.js`](../src/utils/chartTheme.js)（图表调色板）。新页面与改动遵循：
+
+- 改品牌色 / 圆角 / 间距 / 阴影 / 字号只改 theme.css 一处；组件内禁止硬编码 hex（唯一例外是图表调色板，集中在 chartTheme.js，与 theme.css 同步改）
+- 页面骨架：最外层 `.it-page`；页头标题加一句话说明用 `.it-page-header`；el-card 头部字样统一 `.it-card-title`；统计卡用 `.it-stat-row` / `.it-stat-card`；并排面板用 `.it-panel-row`。禁止 el-card 内再套 el-card
+- 一张卡只承载一个功能块（查询区、表格、图表各占一卡）；间距用 token，不自造魔法数
+- 图表统一 vue-echarts 加 `echarts/core` 按需注册（写法参考 Dashboard.vue 与 SharedBandwidth.vue），不全量 import echarts
+- 图标从 `@element-plus/icons-vue` 按需 import；element-plus 已挂 zh-cn 语言包，自撰文案用简洁中文，不留英文
+- 存量页面按 TODO 分批收敛（硬编码 hex、卡片头 `:deep` 覆盖、侧边栏 `!important`），不一次全仓 sweep
