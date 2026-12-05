@@ -4,7 +4,6 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Dashboard from '../components/Dashboard.vue'
 import SharedBandwidth from '../components/SharedBandwidth.vue'
 import PublicIP from '../components/PublicIP.vue'
-import CloudMonitor from '../components/CloudMonitor.vue'
 import EmailMonitor from '../components/EmailMonitor.vue'
 import GroupManagement from '../components/GroupManagement.vue'
 import HostsManagement from '../components/HostsManagement.vue'
@@ -39,12 +38,6 @@ const routes = [
     name: 'PublicIP',
     component: PublicIP,
     meta: { title: '公网IP查询' }
-  },
-  {
-    path: '/cloud-monitor',
-    name: 'CloudMonitor',
-    component: CloudMonitor,
-    meta: { title: '云监控' }
   },
   {
     path: '/email-monitor',

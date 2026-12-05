@@ -4,9 +4,7 @@
     <el-aside :width="isCollapsed ? '64px' : '220px'" class="sidebar">
       <!-- Logo区域 -->
       <div class="sidebar-header">
-        <el-icon class="logo-icon">
-          <Management />
-        </el-icon>
+        <img class="logo-icon" src="@/assets/logo.png" alt="InteTool" />
         <span v-show="!isCollapsed" class="logo-text">InteTool</span>
       </div>
 
@@ -79,11 +77,6 @@
         </el-sub-menu>
 
         <!-- 其他菜单（仅非普通用户可见） -->
-        <el-menu-item v-if="!isNormalUser && !isRestrictedUser" index="cloudMonitor" @click="navigateToRoute('/cloud-monitor')">
-          <el-icon><DataLine /></el-icon>
-          <template #title>云监控</template>
-        </el-menu-item>
-
         <el-menu-item v-if="!isNormalUser && !isRestrictedUser" index="passwordGenerator" @click="navigateToRoute('/password-generator')">
           <el-icon><Lock /></el-icon>
           <template #title>密码生成器</template>
@@ -142,7 +135,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Management, DataAnalysis, Monitor, Iphone, Message, EditPen, Connection, Lock, Search, User, Fold, Expand, Operation, Tools, DataLine } from '@element-plus/icons-vue'
+import { DataAnalysis, Monitor, Iphone, Message, EditPen, Connection, Lock, Search, User, Fold, Expand, Operation, Tools } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
 import LoginDialog from './components/LoginDialog.vue'
@@ -206,7 +199,6 @@ const getMenuIndexFromPath = (path) => {
     '/dashboard': 'dashboard',
     '/shared-bandwidth': 'sharedBandwidth',
     '/public-ip': 'publicIP',
-    '/cloud-monitor': 'cloudMonitor',
     '/email-monitor': 'emailMonitor',
     '/group-management': 'groupManagement',
     '/hosts-management': 'hostsManagement',
@@ -389,9 +381,10 @@ body,
   padding: 0 16px;
 }
 
+/* 品牌云朵图标：256px 透明底 PNG 缩放显示，见 src/assets/logo.png */
 .logo-icon {
-  font-size: 24px;
-  color: #409eff;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
 }
 
