@@ -1,0 +1,174 @@
+/* InteTool 视觉设计语言：主题 token 的唯一定义处。
+   使用与扩展约定见 docs/development.md 第七节。
+   改品牌色 / 圆角 / 间距 / 阴影只改本文件，组件里禁止硬编码 hex。 */
+
+:root {
+  /* 品牌与功能色（element-plus 语义色同步取这些值） */
+  --it-color-primary: #409eff;
+  --it-color-success: #67c23a;
+  --it-color-warning: #e6a23c;
+  --it-color-danger: #f56c6c;
+  --it-color-info: #909399;
+
+  /* 文字 */
+  --it-text-primary: #303133;
+  --it-text-regular: #606266;
+  --it-text-secondary: #909399;
+  --it-text-placeholder: #a8abb2;
+
+  /* 边框与背景 */
+  --it-border-base: #dcdfe6;
+  --it-border-light: #e4e7ed;
+  --it-border-lighter: #ebeef5;
+  --it-bg-page: #f5f7fa;
+  --it-bg-card: #ffffff;
+  --it-bg-soft: #fafafa;
+
+  /* 圆角 */
+  --it-radius-sm: 4px;
+  --it-radius-base: 8px;
+  --it-radius-lg: 12px;
+
+  /* 间距（4px 步进） */
+  --it-space-xs: 4px;
+  --it-space-sm: 8px;
+  --it-space-md: 12px;
+  --it-space-lg: 16px;
+  --it-space-xl: 24px;
+
+  /* 阴影 */
+  --it-shadow-card: 0 1px 4px rgb(0 0 0 / 6%);
+  --it-shadow-card-hover: 0 4px 12px rgb(0 0 0 / 10%);
+
+  /* 字体栈：显式列全平台族名，避免缺字体时数字回退到衬线体 */
+  --it-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC',
+    'WenQuanYi Micro Hei', Arial, sans-serif;
+
+  /* 字号 */
+  --it-font-page-title: 20px;
+  --it-font-card-title: 16px;
+  --it-font-body: 14px;
+  --it-font-caption: 12px;
+  --it-font-stat: 28px;
+
+  /* 同步 element-plus：组件库跟随以上 token，不在组件里单独覆盖 */
+  --el-color-primary: var(--it-color-primary);
+  --el-color-success: var(--it-color-success);
+  --el-color-warning: var(--it-color-warning);
+  --el-color-danger: var(--it-color-danger);
+  --el-color-info: var(--it-color-info);
+  --el-text-color-primary: var(--it-text-primary);
+  --el-text-color-regular: var(--it-text-regular);
+  --el-text-color-secondary: var(--it-text-secondary);
+  --el-text-color-placeholder: var(--it-text-placeholder);
+  --el-border-color: var(--it-border-base);
+  --el-border-color-light: var(--it-border-light);
+  --el-border-color-lighter: var(--it-border-lighter);
+  --el-fill-color-blank: var(--it-bg-card);
+  --el-font-size-base: var(--it-font-body);
+  --el-border-radius-base: var(--it-radius-sm);
+}
+
+body {
+  font-family: var(--it-font-family);
+}
+
+/* 卡片统一外观：去边框、统一圆角与阴影。
+   页面内若用 :deep 覆盖卡片头部，优先级高于这里，属存量待收敛项。 */
+.el-card {
+  border: none;
+  border-radius: var(--it-radius-base);
+  box-shadow: var(--it-shadow-card);
+  --el-card-border-color: var(--it-border-lighter);
+}
+
+.el-card__header {
+  border-bottom: 1px solid var(--it-border-lighter);
+  padding: var(--it-space-md) var(--it-space-lg);
+}
+
+/* 页面骨架：每个页面最外层容器 */
+.it-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--it-space-lg);
+  padding: var(--it-space-lg);
+}
+
+/* 页头：页面标题 + 一句话说明 */
+.it-page-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--it-space-md);
+}
+
+.it-page-title {
+  margin: 0;
+  font-size: var(--it-font-page-title);
+  font-weight: 600;
+  color: var(--it-text-primary);
+}
+
+.it-page-subtitle {
+  margin: 0;
+  font-size: var(--it-font-body);
+  color: var(--it-text-secondary);
+}
+
+/* 卡片标题：el-card #header 内的统一字样 */
+.it-card-title {
+  font-size: var(--it-font-card-title);
+  font-weight: 600;
+  color: var(--it-text-primary);
+}
+
+/* 统计卡片行与卡片 */
+.it-stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--it-space-lg);
+}
+
+.it-stat-card {
+  display: flex;
+  align-items: center;
+  gap: var(--it-space-lg);
+  padding: var(--it-space-lg) var(--it-space-xl);
+  background: var(--it-bg-card);
+  border-radius: var(--it-radius-base);
+  box-shadow: var(--it-shadow-card);
+}
+
+.it-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--it-radius-base);
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.it-stat-value {
+  display: block;
+  font-size: var(--it-font-stat);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--it-text-primary);
+}
+
+.it-stat-label {
+  display: block;
+  margin-top: var(--it-space-xs);
+  font-size: var(--it-font-body);
+  color: var(--it-text-secondary);
+}
+
+/* 并排面板行：图表 / 快捷入口等二等分面板 */
+.it-panel-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: var(--it-space-lg);
+}
