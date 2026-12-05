@@ -95,7 +95,7 @@
 
 原 `getBandwidthList` 的腾讯云分支（`POST /bwp`，baseURL `/bandwidth-special`）与 `fetchSpecialRegions`（`GET /bwp/regions`）已移除：前者指向 InteTool 之外的内部服务器，后者后端根本没有对应路由；`getBandwidthList` 的第二个参数 `cloudProvider` 一并去掉，响应解析也随之只保留统一格式分支。
 后端 cloud_monitor 只支持阿里云 / 华为云 / 火山引擎，因此 SharedBandwidth.vue 的账号下拉现在按 `SUPPORTED_PROVIDERS` 过滤，腾讯云账号不再出现（云账号管理页仍可管理腾讯云账号，那是另一条链路，不受影响）。
-CloudMonitor.vue 是 `el-empty` 占位，无 import、不发请求，与本模块无关。
+本模块能力全部由 SharedBandwidth.vue 承载。前端曾有 `el-empty` 占位页 CloudMonitor.vue（不发任何请求，与本模块接口无关），2026-12-05 连同其前端路由 `/cloud-monitor` 与菜单项一并删除。
 
 ## 五、groupApi.js → 后端 oper_group 模块
 
@@ -110,6 +110,7 @@ CloudMonitor.vue 是 `el-empty` 占位，无 import、不发请求，与本模�
 | DELETE | `/oper-groups/{gid}` | ✅ | `deleteGroup` | GroupManagement.vue |
 
 无欠账。SharedBandwidth.vue 中原有一段注释掉的 `groupApi.deleteGroup(5557)` 调试残留（含真实运维组 ID），已于 2026-11-24 删除。
+2026-12-06 适配后端破坏性变更（后端模块 `app/routes/oper_group.py`，适配时点后端改动尚未 commit）：`GET /oper-groups` 分页外壳由 `data.oper_groups` / `data.total` / `data.pages` 改为 `data.items` + `data.pagination{page, per_page, total, total_pages}`，元素字段不变；请求参数不变（`page` / `page_size` / `op_group` / `owner` / `backup_oper`）。GroupManagement.vue 与 Dashboard.vue 已同步。
 
 ## 六、hostsApi.js → 后端 remote_host 模块
 
@@ -127,6 +128,7 @@ CloudMonitor.vue 是 `el-empty` 占位，无 import、不发请求，与本模�
 | POST | `/remotehosts/batch-search` | ✅ | `batchSearch` | HostsManagement.vue、OPQuery.vue |
 
 八条全部对齐，无欠账。原 `getRemoteHost`（单条查询）与 `searchHostsEntries`（单主机搜索）后端有路由但无调用方，已被批量接口取代，已摘除。
+2026-12-06 更正：`GET /remotehosts` 列表外壳一直是标准分页外壳（`data.items` + `data.pagination{page, per_page, total, total_pages}`，total 来自数据库 count）；用 `data.records` + `pagination{total_lines, page_size}` 外壳的是 `/read`、`/search`、`/batch-search` 那一组，该组不变。至此 remotehosts / oper-groups / mailboxes 三个列表接口分页外壳统一。
 
 ## 七、emailApi.js → 后端 email_forwarder 模块
 

@@ -1,28 +1,57 @@
 <template>
-  <div class="dashboard-container">
-    <el-card class="welcome-card">
-      <!-- 页面标题已由导航栏承载，注释卡片头部
-      <template #header>
-        <div class="card-header">
-          <span>欢迎回来 {{ userName }}</span>
-          <span>{{ currentDate }}</span>
+  <div class="it-page">
+    <header class="it-page-header">
+      <h2 class="it-page-title">仪表盘</h2>
+      <p class="it-page-subtitle">欢迎回来，{{ userName }}。云资源、邮件、主机等运维入口集中在此。</p>
+    </header>
+
+    <section v-loading="loading" class="it-stat-row">
+      <div v-for="stat in stats" :key="stat.label" class="it-stat-card">
+        <div
+          class="it-stat-icon"
+          :style="{ color: stat.color, backgroundColor: `color-mix(in srgb, ${stat.color} 12%, #fff)` }"
+        >
+          <el-icon><component :is="stat.icon" /></el-icon>
         </div>
-      </template>
-      -->
-      <div class="welcome-content">
-        <!-- <h2>您好 {{ userName }}</h2>
-        <p>今天是 {{ currentDate }}</p>
-        <p>这是InteTool的仪表盘页面</p> -->
-        <p>这是里 InteTool 集成工具</p>
-        <p>更多功能模块还赶来的路上，页面与可能行可能随时变动，请见谅</p>
-        <p>目前支持的模块：共享带宽IP排行查询，邮件监控，Hosts管理，密码生成器，OP查询，分组管理</p>
+        <div>
+          <span class="it-stat-value">{{ stat.value === null ? '—' : stat.value }}</span>
+          <span class="it-stat-label">{{ stat.label }}</span>
+        </div>
       </div>
-    </el-card>
+    </section>
+
+    <section class="it-panel-row">
+      <el-card>
+        <template #header>
+          <span class="it-card-title">云账号厂商分布</span>
+        </template>
+        <v-chart v-if="providerData.length" class="dashboard-chart" :option="pieOption" autoresize />
+        <el-empty v-else description="暂无云账号" :image-size="80" />
+      </el-card>
+
+      <el-card>
+        <template #header>
+          <span class="it-card-title">功能模块</span>
+        </template>
+        <div class="quick-grid">
+          <button
+            v-for="mod in modules"
+            :key="mod.path"
+            type="button"
+            class="quick-item"
+            @click="router.push(mod.path)"
+          >
+            <el-icon :style="{ color: mod.color }"><component :is="mod.icon" /></el-icon>
+            <span>{{ mod.label }}</span>
+          </button>
+        </div>
+      </el-card>
+    </section>
   </div>
 </template>
 
-<!-- 组件名称定义 -->
-
+<!-- 仅承载组件名：单单词文件名过 vue/multi-word-component-names。
+     不用 defineOptions 是因为 eslint-plugin-vue 8.x 不识该宏（no-undef），升级插件前沿用此写法 -->
 <script>
 export default {
   name: 'MonitorDashboard'
@@ -30,135 +59,168 @@ export default {
 </script>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-// computed 随 currentDate（已注释的头部日期）暂时移除
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { use } from 'echarts/core'
+import { CanvasRenderer } from 'echarts/renderers'
+import { PieChart } from 'echarts/charts'
+import { TooltipComponent, LegendComponent } from 'echarts/components'
+import VChart from 'vue-echarts'
+import {
+  CreditCard,
+  Monitor,
+  User,
+  Message,
+  Connection,
+  Search,
+  EditPen,
+  Iphone,
+  Lock
+} from '@element-plus/icons-vue'
 
-// 响应式数据
-const userName = ref('')
+import { useUserStore } from '../stores/userStore'
+import cloudAccountApi from '../services/cloudAccountApi'
+import hostsApi from '../services/hostsApi'
+import groupApi from '../services/groupApi'
+import emailApi from '../services/emailApi'
+import { CHART_PALETTE } from '../utils/chartTheme'
 
-// 计算属性 - 当前日期（随页面标题头部一起注释，恢复头部时一并恢复）
-// const currentDate = computed(() => {
-//   const now = new Date()
-//   const year = now.getFullYear()
-//   const month = String(now.getMonth() + 1).padStart(2, '0')
-//   const day = String(now.getDate()).padStart(2, '0')
-//   const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-//   const weekDay = weekDays[now.getDay()]
-//
-//   return `${year}-${month}-${day} ${weekDay}`
-// })
+use([CanvasRenderer, PieChart, TooltipComponent, LegendComponent])
 
-// 生命周期钩子
-onMounted(() => {
-  // 可以在这里获取用户信息和仪表盘数据
-  const savedUser = localStorage.getItem('currentUser')
-  if (savedUser) {
-    const user = JSON.parse(savedUser)
-    userName.value = user.name || '管理员'
+const router = useRouter()
+const userStore = useUserStore()
+const userName = computed(() => userStore.userInfo?.name || userStore.userName || '—')
+
+const loading = ref(true)
+const accountTotal = ref(null)
+const hostTotal = ref(null)
+const groupTotal = ref(null)
+const mailboxTotal = ref(null)
+const providerData = ref([])
+
+// 厂商代码到展示名的映射；未收录的厂商原样展示代码
+const PROVIDER_NAMES = {
+  aliyun: '阿里云',
+  huaweicloud: '华为云',
+  volcengine: '火山引擎',
+  tencentcloud: '腾讯云'
+}
+
+const stats = computed(() => [
+  { label: '云账号', value: accountTotal.value, icon: CreditCard, color: 'var(--it-color-primary)' },
+  { label: '远程主机', value: hostTotal.value, icon: Monitor, color: 'var(--it-color-success)' },
+  { label: '运维组', value: groupTotal.value, icon: User, color: 'var(--it-color-warning)' },
+  { label: '邮箱', value: mailboxTotal.value, icon: Message, color: 'var(--it-color-danger)' }
+])
+
+const modules = [
+  { label: '共享带宽', path: '/shared-bandwidth', icon: Connection, color: 'var(--it-color-primary)' },
+  { label: '邮件监控', path: '/email-monitor', icon: Message, color: 'var(--it-color-danger)' },
+  { label: 'OP查询', path: '/op-query', icon: Search, color: 'var(--it-color-info)' },
+  { label: 'Hosts管理', path: '/hosts-management', icon: EditPen, color: 'var(--it-color-warning)' },
+  { label: '公网IP查询', path: '/public-ip', icon: Iphone, color: 'var(--it-color-success)' },
+  { label: '密码生成器', path: '/password-generator', icon: Lock, color: 'var(--it-color-info)' }
+]
+
+const pieOption = computed(() => ({
+  color: CHART_PALETTE,
+  tooltip: { trigger: 'item' },
+  legend: { bottom: 0, icon: 'circle' },
+  series: [
+    {
+      type: 'pie',
+      radius: ['42%', '68%'],
+      center: ['50%', '44%'],
+      itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+      label: { show: false },
+      data: providerData.value
+    }
+  ]
+}))
+
+// 拦截器交给组件的是 {code, message, data, trace_id} 外壳，载荷在 res.data。
+// 三个列表接口现已统一为 data.items + data.pagination{page, per_page, total, total_pages}
+// （oper-groups 旧外壳 oper_groups/total 已由后端 2026-12-06 破坏性变更统一）
+const loadHostCount = async () => {
+  const res = await hostsApi.getRemoteHosts({ page: 1, per_page: 1 })
+  hostTotal.value = res?.data?.pagination?.total ?? 0
+}
+
+const loadGroupCount = async () => {
+  const res = await groupApi.getGroups({ page: 1, page_size: 1 })
+  groupTotal.value = res?.data?.pagination?.total ?? 0
+}
+
+const loadMailboxCount = async () => {
+  const res = await emailApi.getMailboxes({ page: 1, per_page: 1 })
+  mailboxTotal.value = res?.data?.pagination?.total ?? 0
+}
+
+const loadAccounts = async () => {
+  const res = await cloudAccountApi.getCloudAccounts()
+  const payload = res?.data
+  const list = Array.isArray(payload) ? payload : payload?.items ?? []
+  accountTotal.value = list.length
+  const counter = {}
+  for (const item of list) {
+    const code = item.cloud_provider || '未知'
+    counter[code] = (counter[code] || 0) + 1
   }
-  
-  // 模拟从API获取数据
-  // fetchDashboardData()
+  providerData.value = Object.entries(counter).map(([code, value]) => ({
+    name: PROVIDER_NAMES[code] || code,
+    value
+  }))
+}
+
+onMounted(async () => {
+  // 四个统计互相独立，任一失败只影响自己那格（错误提示由拦截器统一出口）
+  const results = await Promise.allSettled([
+    loadAccounts(),
+    loadHostCount(),
+    loadGroupCount(),
+    loadMailboxCount()
+  ])
+  for (const r of results) {
+    if (r.status === 'rejected') console.error('仪表盘统计加载失败:', r.reason)
+  }
+  loading.value = false
 })
 </script>
 
 <style scoped>
-.dashboard-container {
-  padding: 8px;
-  min-height: calc(100vh - 40px);
-}
-
-.welcome-card {
+.dashboard-chart {
   width: 100%;
-  min-height: calc(100vh - 40px);
-  margin-bottom: 20px;
+  height: 260px;
 }
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 16px;
-  font-weight: bold;
-}
-
-.welcome-content {
-  text-align: center;
-  padding: 40px 20px;
-}
-
-.welcome-content h2 {
-  margin-bottom: 10px;
-  color: #303133;
-  font-size: 24px;
-}
-
-.welcome-content p {
-  color: #606266;
-  margin-bottom: 8px;
-  font-size: 16px;
-}
-
-.stats-grid {
+.quick-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 20px;
-  margin-top: 20px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--it-space-md);
 }
 
-.stat-card {
+.quick-item {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  padding: 20px;
-  background: #fafafa;
-  border-radius: 8px;
+  gap: var(--it-space-sm);
+  padding: var(--it-space-lg) var(--it-space-sm);
+  border: 1px solid var(--it-border-lighter);
+  border-radius: var(--it-radius-base);
+  background: var(--it-bg-card);
+  font-size: var(--it-font-body);
+  color: var(--it-text-regular);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, color 0.2s;
 }
 
-.stat-icon {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 20px;
-  font-size: 24px;
+.quick-item:hover {
+  border-color: var(--it-color-primary);
+  color: var(--it-color-primary);
+  box-shadow: var(--it-shadow-card-hover);
 }
 
-.temperature-icon {
-  background-color: #fff7e6;
-  color: #fa8c16;
-}
-
-.map-icon {
-  background-color: #e6f7ff;
-  color: #1890ff;
-}
-
-.user-icon {
-  background-color: #f6ffed;
-  color: #52c41a;
-}
-
-.stat-content {
-  flex: 1;
-}
-
-.stat-value {
-  font-size: 28px;
-  font-weight: bold;
-  color: #303133;
-  margin-bottom: 5px;
-}
-
-.stat-label {
-  font-size: 14px;
-  color: #606266;
-}
-
-:deep(.el-card__header) {
-  background-color: #fafafa;
-  border-bottom: 1px solid #ebeef5;
-  padding: 18px 20px;
+.quick-item .el-icon {
+  font-size: 22px;
 }
 </style>

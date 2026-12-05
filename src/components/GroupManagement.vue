@@ -188,8 +188,8 @@ const fetchGroups = async () => {
     } else {
       const response = await groupApi.getGroups(params)
       
-      groups.value = response.data.oper_groups || []
-      total.value = response.data.total || 0
+      groups.value = response.data.items || []
+      total.value = response.data.pagination?.total ?? 0
     }
     
     
@@ -384,7 +384,7 @@ const exportAllData = async () => {
 
       const response = await groupApi.getGroups(params)
       
-      const pageData = response.data.oper_groups || []
+      const pageData = response.data.items || []
       allData.push(...pageData)
     }
 
