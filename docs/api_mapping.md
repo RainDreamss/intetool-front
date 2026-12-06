@@ -60,7 +60,7 @@
 
 | 方法 | URL | 后端 | service 方法 | 调用方 |
 |---|---|---|---|---|
-| GET | `/cloud-accounts` | ✅ | `getCloudAccounts` | CloudAccountManagement.vue、PublicIP.vue、RamUserQuery.vue |
+| GET | `/cloud-accounts` | ✅ | `getCloudAccounts` | CloudAccountManagement.vue、PublicIP.vue、RamUserQuery.vue、Dashboard.vue |
 | POST | `/cloud-accounts` | ✅ | `createCloudAccount` | CloudAccountManagement.vue |
 | PUT | `/cloud-accounts/{id}` | ✅ | `updateCloudAccount` | CloudAccountManagement.vue |
 | DELETE | `/cloud-accounts/{id}` | ✅ | `deleteCloudAccount` | CloudAccountManagement.vue |
