@@ -118,7 +118,7 @@ intetool-front/
 │   ├── main.js            # 应用入口：pinia / router / element-plus 装配
 │   ├── App.vue            # 布局壳：侧边栏、权限菜单、登录弹窗、路由白名单
 │   ├── router/index.js    # 静态路由表 + 页面标题守卫
-│   ├── components/        # 页面级组件（路由直连）；email/ 为邮件监控的 Tab 子面板
+│   ├── components/        # 页面级组件（路由直连）；email/ 与 cloud-resource/ 为邮件监控、云资源管理的 Tab 子面板
 │   ├── services/          # API 封装层：api.js（axios 实例）+ 业务域文件
 │   ├── stores/            # pinia store（用户态）
 │   ├── utils/             # 通用工具（cookie 读写）
@@ -145,6 +145,7 @@ intetool-front/
 | `/user-management` | UserManagement.vue | 用户管理 | admin / oper |
 | `/cloud-account-management` | CloudAccountManagement.vue | 云账号 AK/SK 管理 | admin / oper |
 | `/group-management` | GroupManagement.vue | 运维组管理 | admin / oper |
+| `/cloud-resources` | CloudResourceManagement.vue | 云资产清单、告警规则同步、云监控覆盖扫描与 Excel 导出 | 全部（写操作 admin/oper，配置管理 Tab 仅 admin） |
 
 「可见性」只决定菜单与路由的 UI 显隐，真实权限校验在后端。各页面调用的接口见 [`api_mapping.md`](api_mapping.md)，新增页面的步骤见下一节之后的「五、新增页面 SOP」。
 

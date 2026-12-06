@@ -1,5 +1,5 @@
 # InteTool 前端 · 多云运维工具系统 Web 端
-InteTool 前端是 [intetool-backend](https://github.com/RainReam233/intetool-backend) 后端的配套 Web 界面：Vue 3 单页应用，element-plus 侧边栏布局 + 路由直连页面组件，覆盖云账号管理、IP 定位、带宽排行、资产查询、远程主机 hosts 管理、邮件转发规则、运维组管理等运维工具。所有请求经 `src/services/` 封装层打到后端统一 `/api` 前缀。
+InteTool 前端是 [intetool-backend](https://github.com/RainReam233/intetool-backend) 后端的配套 Web 界面：Vue 3 单页应用，element-plus 侧边栏布局 + 路由直连页面组件，覆盖云账号管理、云资源管理（资产清单 / 告警规则 / 覆盖扫描）、IP 定位、带宽排行、资产查询、远程主机 hosts 管理、邮件转发规则、运维组管理等运维工具。所有请求经 `src/services/` 封装层打到后端统一 `/api` 前缀。
 
 > 仓库Fork源:gitee `inte-tool-master`，接口契约以后端仓库 `docs/` 为准。
 
@@ -7,6 +7,7 @@ InteTool 前端是 [intetool-backend](https://github.com/RainReam233/intetool-ba
 
 ## 特性
 - 多云资源视图：云账号（AK/SK）管理、共享带宽包与 EIP 带宽排行、公网 IP 定位与实例查询、RAM 子用户批量查询
+- 云资源管理：云资产清单同步与浏览、告警规则同步、云监控覆盖扫描（未配规则 / 疑似已覆盖）与 Excel 导出
 - 远程主机运维：SSH 凭证托管，`/etc/hosts` 批量查看与改写
 - 邮件转发：邮箱、转发规则、屏蔽规则与通知机器人的集中管理
 - 资产查询：对接 OP 资产系统做多维查询，附带 ping / DNS 拨测

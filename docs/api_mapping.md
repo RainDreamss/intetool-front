@@ -3,7 +3,7 @@
 > 本表是前端侧的调用索引，不是接口契约。请求参数、响应字段、错误码一律以 [后端 docs/README.md](https://github.com/RainReam233/intetool-backend/blob/main/docs/README.md) 全量速查表与各 `*_api.md` 为准，本仓库不复制后端文档。
 >
 > 生成方式：穷举 `src/services/*.js` 中全部请求定义（10 个业务 service，`api.js` 为共享 axios 实例不计），与后端 `app/routes/*.py` 实际注册路由逐条比对，并 grep 全部组件确认每个方法的真实调用方。
-> 现存 9 个业务 service、61 个请求定义，与后端 `app/routes/*.py` 注册路由逐条比对，路径与调用方级零失配。
+> 现存 12 个业务 service、86 个请求定义，与后端 `app/routes/*.py` 注册路由逐条比对，路径与调用方级零失配。
 > 只做到「路径 + 方法是否存在 + 有无调用方」级对齐；字段级对齐（入参/出参/分页/错误码）尚未执行。
 
 ## 通用约定
@@ -15,6 +15,7 @@
 | 响应外壳 | 后端统一 `{ code, message, data, trace_id }`（**body 无 status 字段**，HTTP 状态码只走响应行；旧版本文档误写为 status）；2xx 时拦截器返回响应体本身（不是 axios response），组件直接用。后端 2xx 恒 `code:"success"`，非 2xx 一律由拦截器 reject |
 | 错误处理 | 集中在 `api.js` 响应拦截器（2026-11-28 Phase 1 重写）：非 2xx 统一压平为结构化 `ApiError`（`httpStatus / code / message / traceId / errorId / fieldErrors`，保留 `.response` 兼容旧写法）后 reject。401 按 code 分流——`Login_Failed`（密码错误）交还调用方提示；`Missing_Token` / `Invalid_Token` 走 `clearSession()`（cookie + localStorage + pinia 一处清齐）+ 派发 `show-login-dialog` + toast；403 透传后端 message，`Account_Disabled` 特例清会话弹框；其余 4xx 默认 toast 后端 message（`Validation_Error` 附 `data.errors[]` 字段错误，挂在 `fieldErrors` 供标红）；5xx 弹框 Error ID（取 `data.error_id`，缺则退显 `trace_id`）；网络错误/超时统一 toast。请求配置带 `silent: true` 可跳过拦截器提示（组件自行处理） |
 | 时间字段 | 后端第十八批（2026-11-28，commit `37bcbeb`）起全出口统一为**带 `+00:00` 偏移的 ISO 8601**（库内 naive==UTC），带时区入参归一化为 UTC 存取；不再有 naive ISO 与 RFC 1123。前端一律 `new Date()` 解析后 `toLocaleString` 格式化，**无任何时区兼容 shim**，不做固定格式切片/正则 |
+| 文件流例外 | 扫描结果 Excel 导出（`GET /scans/{id}/export`）返回 xlsx 文件流，**不走 JSON 外壳**：`api.js` 拦截器对 `responseType:'blob'` 的请求返回完整 axios response，由 `download()` 解析 Content-Disposition（RFC 5987 `filename*` 优先，支持 UTF-8 中文文件名）并触发浏览器保存；blob 错误体（如 409 扫描未成功）先还原成 JSON 再走统一 ApiError 分类 |
 | baseURL 例外 | 无。原先 `bandwidthApi.js` 腾讯云分支走 `/bandwidth-special`、`cdnApi.js` 走 `/cdn-api`，两者都指向 InteTool 之外的内部服务，已于 2026-11-24 移除 |
 
 ### 时间契约复验记录（2026-11-28，后端第十八批修复，前端复验通过）
@@ -175,7 +176,59 @@
 
 九条路径全部对齐，无契约欠账；整条链路随后端 op_system 剥离一并下线。
 
-## 九、已移除的链路
+## 九、cloudResourceApi.js → 后端 cloud_resource 模块
+
+后端文档：`cloud_resource_api.md`。2026-12-06 新增（云资源管理模块接入）。当前仅阿里云支持同步（写操作），查询类接口不受厂商限制；未支持的厂商发起同步返回 400，前端按 `SUPPORTED_PROVIDERS` 约定禁用写按钮并提示「该云厂商即将支持」。
+
+| 方法 | URL | 后端 | service 方法 | 调用方 |
+|---|---|---|---|---|
+| POST | `/resources/sync` | ✅ 🔑 admin/oper | `startSync` | cloud-resource/ResourceInventory.vue |
+| GET | `/resources/syncs` | ✅ 🔑 | `getSyncs` | ResourceInventory.vue |
+| GET | `/resources/syncs/{syncId}` | ✅ 🔑 | `getSync` | ResourceInventory.vue（轮询端点） |
+| POST | `/resources/syncs/{syncId}/cancel` | ✅ 🔑 admin/oper | `cancelSync` | ResourceInventory.vue |
+| GET | `/resources/summary` | ✅ 🔑 | `getSummary` | ResourceInventory.vue、ScanCenter.vue |
+| GET | `/resources` | ✅ 🔑 | `getResources` | ResourceInventory.vue |
+
+任务模型：发起返回 202 + 任务行，前端用 `utils/taskPoll.js` 的 `createTaskPoller` 轮询详情端点至终态（success/partial/failed）；failed 不得渲染成「0 个资源」的空清单。分页外壳同通用约定（`data.items` + `data.pagination`），per_page ≤ 100。
+
+## 十、alarmRuleApi.js → 后端 alarm_rule 模块
+
+后端文档：`alarm_rule_api.md`。2026-12-06 新增。仅阿里云支持同步；规则数据 per 账号整替更新（每次成功同步覆盖旧数据）。
+
+| 方法 | URL | 后端 | service 方法 | 调用方 |
+|---|---|---|---|---|
+| POST | `/alarm-rules/sync` | ✅ 🔑 admin/oper | `startSync` | cloud-resource/AlarmRulesPanel.vue |
+| GET | `/alarm-rules/syncs` | ✅ 🔑 | `getSyncs` | AlarmRulesPanel.vue、ScanCenter.vue（前置状态） |
+| GET | `/alarm-rules/syncs/{syncId}` | ✅ 🔑 | `getSync` | AlarmRulesPanel.vue（轮询端点） |
+| POST | `/alarm-rules/syncs/{syncId}/cancel` | ✅ 🔑 admin/oper | `cancelSync` | AlarmRulesPanel.vue |
+| GET | `/alarm-rules` | ✅ 🔑 | `getRules` | AlarmRulesPanel.vue |
+
+任务行的 `warning` 在 status=success 时也可能有值（0 规则的权限静默失败提示 / PARSE_ERROR 行提示），前端以非阻断警示条展示，不得静默；`scope_counts`（INSTANCE/ALL/TAG/GROUP/PARSE_ERROR 分布）在同步历史行内以小标签展示。
+
+## 十一、alarmScanApi.js → 后端 alarm_scan 模块
+
+后端文档：`alarm_scan_api.md`。2026-12-06 新增。扫描前置条件：账号已有可用资产同步（success/partial）+ 成功规则同步（success），否则 400（message 含指引）；扫描页顶部有前置状态指示并可一键跳转对应 Tab。
+
+| 方法 | URL | 后端 | service 方法 | 调用方 |
+|---|---|---|---|---|
+| POST | `/scans` | ✅ 🔑 admin/oper | `createScan` | cloud-resource/ScanCenter.vue |
+| GET | `/scans` | ✅ 🔑 | `getScans` | ScanCenter.vue |
+| GET | `/scans/{scanId}` | ✅ 🔑 | `getScan` | ScanCenter.vue（轮询/历史查看） |
+| POST | `/scans/{scanId}/cancel` | ✅ 🔑 admin/oper | `cancelScan` | ScanCenter.vue |
+| GET | `/scans/{scanId}/findings` | ✅ 🔑 | `getFindings` | ScanCenter.vue |
+| GET | `/scans/{scanId}/export` | ✅ 🔑 文件流 | `exportFindings` | ScanCenter.vue（走 api.js `download()` 通道，见通用约定「文件流例外」） |
+| GET | `/scan-profiles` | ✅ 🔑 | `getProfiles` | ScanCenter.vue、ScanConfig.vue |
+| POST | `/scan-profiles` | ✅ 🔑 admin | `createProfile` | ScanConfig.vue |
+| PUT | `/scan-profiles/{id}` | ✅ 🔑 admin | `updateProfile` | ScanConfig.vue |
+| DELETE | `/scan-profiles/{id}` | ✅ 🔑 admin | `deleteProfile` | ScanConfig.vue |
+| GET | `/alarm-ns-type-map` | ✅ 🔑 | `getNsTypeMap` | ScanConfig.vue |
+| POST | `/alarm-ns-type-map` | ✅ 🔑 admin | `createNsTypeMap` | ScanConfig.vue |
+| PUT | `/alarm-ns-type-map/{id}` | ✅ 🔑 admin | `updateNsTypeMap` | ScanConfig.vue |
+| DELETE | `/alarm-ns-type-map/{id}` | ✅ 🔑 admin | `deleteNsTypeMap` | ScanConfig.vue |
+
+调用方均在 `src/components/cloud-resource/`，由 CloudResourceManagement.vue（路由 `/cloud-resources`）以 4 个 Tab 装配，配置管理 Tab 仅 admin 可见。scope 三模式：all / filtered（存条件不存 id）/ selected（≤1000，跨页勾选由资产清单 Tab 的 reserve-selection 攒 id）；stats 口径守恒：total_filtered = covered_instance + covered_all + whitelisted + uncovered + suspected_covered。导出在扫描未成功时前端置灰（后端 409 兜底）。`GET /alarm-ns-type-map` 于 2026-12-06 联调实测确认：外壳为 `data.items`（不分页列表，无 pagination 字段）。
+
+## 十二、已移除的链路
 
 | 原 service / 分支 | 原 URL | 移除原因 |
 |---|---|---|
@@ -192,7 +245,7 @@
 | 1 | 字段级对齐（入参/出参/分页/错误码）尚未执行，本表只到路径与调用方级 | 全部 service | 本表范围外 |
 | 2 | op_system 整链路随后端剥离下线 | opApi.js、OPQuery.vue | 后端主线 |
 
-前端 61 个请求定义与后端 70 条注册路由逐条比对零失配；后端另有 11 条路由前端未调用（各模块的单资源 GET、`/health`、`/consul/reloadconf`、`POST /api/cloud-tools/ip/location/batch`、`POST /api/remotehosts/search`），属后端侧冗余，不是前端欠账。
+前端 86 个请求定义与后端 95 条注册路由逐条比对零失配；后端另有 11 条路由前端未调用（各模块的单资源 GET、`/health`、`/consul/reloadconf`、`POST /api/cloud-tools/ip/location/batch`、`POST /api/remotehosts/search`），属后端侧冗余，不是前端欠账。云资源管理三模块（cloud_resource / alarm_rule / alarm_scan）的 25 条路由前端全覆盖（2026-12-06 接入）。
 
 ## 维护约定
 

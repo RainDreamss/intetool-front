@@ -22,6 +22,12 @@
           <template #title>仪表盘</template>
         </el-menu-item>
 
+        <!-- 云资源管理（全角色可见；页内写操作按角色与厂商禁用，配置管理仅 admin） -->
+        <el-menu-item index="cloudResources" @click="navigateToRoute('/cloud-resources')">
+          <el-icon><Box /></el-icon>
+          <template #title>云资源管理</template>
+        </el-menu-item>
+
         <!-- 一级菜单：监控工具（默认展开） -->
         <el-sub-menu index="monitorTools">
           <template #title>
@@ -148,7 +154,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DataAnalysis, Monitor, Iphone, Message, EditPen, Connection, Lock, Search, User, Fold, Expand, Operation, Tools, Sunny, Moon } from '@element-plus/icons-vue'
+import { DataAnalysis, Monitor, Iphone, Message, EditPen, Connection, Lock, Search, User, Fold, Expand, Operation, Tools, Sunny, Moon, Box } from '@element-plus/icons-vue'
 import { themeState, toggleTheme } from './utils/theme'
 import { ElMessage } from 'element-plus'
 
@@ -189,18 +195,21 @@ const isNormalUser = computed(() => {
 // 默认展开的子菜单
 const defaultOpeneds = ['monitorTools', 'opSystem']
 
-// 受限用户允许访问的路由白名单（与普通用户权限一致：仅监控工具 + OP查询）
+// 受限用户允许访问的路由白名单（与普通用户权限一致：监控工具 + OP查询 + 云资源管理）
+// 云资源管理查询类接口全角色可用；未登录进入时接口 401 由拦截器统一弹登录框
 const RESTRICTED_ALLOWED_PATHS = [
   '/shared-bandwidth',
   '/email-monitor',
-  '/op-query'
+  '/op-query',
+  '/cloud-resources'
 ]
 
-// 普通用户允许访问的路由白名单：监控工具 + OP查询
+// 普通用户允许访问的路由白名单：监控工具 + OP查询 + 云资源管理
 const NORMAL_USER_ALLOWED_PATHS = [
   '/shared-bandwidth',
   '/email-monitor',
-  '/op-query'
+  '/op-query',
+  '/cloud-resources'
 ]
 
 const route = useRoute()
@@ -219,7 +228,8 @@ const getMenuIndexFromPath = (path) => {
     '/password-generator': 'passwordGenerator',
     '/op-query': 'opQuery',
     '/cloud-account-management': 'cloudAccountManagement',
-    '/ram-user-query': 'ramUserQuery'
+    '/ram-user-query': 'ramUserQuery',
+    '/cloud-resources': 'cloudResources'
   }
   if (path === '/user-profile' || path === '/user-management') {
     return ''

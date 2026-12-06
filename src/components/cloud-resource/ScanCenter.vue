@@ -1,0 +1,1049 @@
+<template>
+  <el-empty v-if="!account" description="请先在上方选择云账号" :image-size="80" />
+  <div v-else class="scan-panel">
+    <!-- 前置状态：扫描要求账号已有可用资产同步（success/partial）+ 成功规则同步，
+         否则后端 400。这里做前置指示并支持一键跳到对应 Tab，见 alarm_scan_api.md「扫描前置条件」 -->
+    <div class="panel-box">
+      <div class="panel-box-title">扫描前置状态</div>
+      <div class="prereq-bar">
+        <div class="prereq-item">
+          <span class="prereq-label">资产同步</span>
+          <TaskStatusTag v-if="summary?.latest_sync" :status="summary.latest_sync.status" />
+          <el-tag v-else type="danger" size="small" effect="light">未同步</el-tag>
+          <span v-if="summary?.latest_sync" class="prereq-time">
+            {{ fmtTime(summary.latest_sync.finished_at) }}
+          </span>
+          <el-button link type="primary" size="small" @click="goTab('inventory')">
+            {{ summary?.latest_sync ? '重新刷新' : '去刷新资产' }}
+          </el-button>
+        </div>
+        <el-divider direction="vertical" />
+        <div class="prereq-item">
+          <span class="prereq-label">规则同步</span>
+          <TaskStatusTag v-if="rulePrereq" :status="rulePrereq.status" />
+          <el-tag v-else type="danger" size="small" effect="light">无成功记录</el-tag>
+          <span v-if="rulePrereq" class="prereq-time">{{ fmtTime(rulePrereq.finished_at) }}</span>
+          <el-button link type="primary" size="small" @click="goTab('rules')">
+            {{ rulePrereq ? '重新同步' : '去同步规则' }}
+          </el-button>
+        </div>
+      </div>
+      <el-alert
+        v-if="prereqLoaded && !prereqOk"
+        type="info"
+        :closable="false"
+        show-icon
+        class="prereq-alert"
+        title="前置条件未满足：需要该账号已有可用的资产同步（成功/部分成功）与成功的规则同步，否则无法发起扫描"
+      />
+    </div>
+
+    <!-- 发起扫描 -->
+    <div class="panel-box">
+      <div class="panel-box-title">发起扫描</div>
+      <el-form label-width="100px" class="scan-form">
+        <el-form-item label="过滤配置">
+          <el-select
+            v-model="profileId"
+            clearable
+            placeholder="自动解析（账号级 → 云级默认 → 无过滤）"
+            class="profile-select"
+          >
+            <el-option
+              v-for="p in profiles"
+              :key="p.id"
+              :value="p.id"
+              :label="p.name"
+              :disabled="!!p.account_en_name && p.account_en_name !== account"
+            >
+              <span class="option-name">{{ p.name }}</span>
+              <el-tag size="small" effect="plain" :type="p.account_en_name ? 'info' : 'warning'">
+                {{ p.account_en_name ? `账号级 · ${p.account_en_name}` : '云级默认' }}
+              </el-tag>
+              <el-tag v-if="!p.is_active" size="small" type="danger" effect="plain">已停用</el-tag>
+            </el-option>
+          </el-select>
+          <span class="form-hint">不选则由后端自动解析；他账号的账号级配置不可选</span>
+        </el-form-item>
+
+        <el-form-item label="扫描范围">
+          <el-radio-group v-model="scopeMode">
+            <el-radio value="all">全量扫描</el-radio>
+            <el-radio value="filtered">按条件筛选</el-radio>
+            <el-radio value="selected">按勾选资源（{{ selectedResourceIds.length }}）</el-radio>
+          </el-radio-group>
+        </el-form-item>
+
+        <el-form-item v-if="scopeMode === 'filtered'" label="筛选条件">
+          <div class="filtered-form">
+            <el-select
+              v-model="filteredForm.resource_types"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              clearable
+              placeholder="资源类型（空 = 全部）"
+              class="ff-types"
+            >
+              <el-option v-for="t in typeOptions" :key="t" :label="t" :value="t" />
+            </el-select>
+            <el-select
+              v-model="filteredForm.regions"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              clearable
+              placeholder="地域（空 = 全部）"
+              class="ff-regions"
+            >
+              <el-option v-for="r in regionOptions" :key="r" :label="r" :value="r" />
+            </el-select>
+            <el-input
+              v-model="filteredForm.keyword"
+              placeholder="资源 ID / 名称关键字"
+              clearable
+              class="ff-keyword"
+            />
+          </div>
+          <div class="form-hint">万级资源建议用条件筛选代替跨页勾选；条件会随扫描任务存档</div>
+        </el-form-item>
+
+        <el-form-item v-if="scopeMode === 'selected'" label="勾选资源">
+          <span v-if="!selectedResourceIds.length" class="form-hint">
+            尚未勾选资源，请到「资产清单」Tab 勾选（跨页保留）
+          </span>
+          <span v-else-if="selectedResourceIds.length > 1000" class="form-hint hint-error">
+            已勾选 {{ selectedResourceIds.length }} 个，超出 1000 上限，请改用「按条件筛选」
+          </span>
+          <span v-else class="form-hint">已勾选 {{ selectedResourceIds.length }} 个资源</span>
+        </el-form-item>
+
+        <el-form-item>
+          <!-- 禁用按钮不触发鼠标事件，tooltip 需包一层 span -->
+          <el-tooltip :disabled="canSubmit" :content="submitDisabledReason" placement="top">
+            <span>
+              <el-button
+                type="primary"
+                :icon="VideoPlay"
+                :loading="polling"
+                :disabled="!canSubmit"
+                @click="handleCreateScan"
+              >
+                {{ polling ? '扫描中…' : '发起扫描' }}
+              </el-button>
+            </span>
+          </el-tooltip>
+          <el-button :icon="Clock" class="history-btn" @click="openHistory">扫描历史</el-button>
+        </el-form-item>
+      </el-form>
+
+      <!-- 扫描任务进行中：进度 + 取消（扫描是库内计算，通常秒级） -->
+      <div v-if="polling" class="running-bar">
+        <TaskStatusTag :status="activeScan?.status || 'pending'" />
+        <el-progress :percentage="activeScan?.progress || 0" :stroke-width="10" class="scan-progress" />
+        <span class="phase-text">{{ phaseLabel(activeScan?.phase) }}</span>
+        <el-button v-if="canWrite" size="small" text type="danger" @click="handleCancel(activeScan.id)">
+          取消
+        </el-button>
+      </div>
+    </div>
+
+    <!-- 扫描结果 -->
+    <div class="panel-box">
+      <div class="result-header">
+        <div class="panel-box-title result-title">
+          <template v-if="activeScan">扫描结果 #{{ activeScan.id }}</template>
+          <template v-else>扫描结果</template>
+          <TaskStatusTag v-if="activeScan" :status="activeScan.status" />
+          <span v-if="activeScan" class="prereq-time">{{ fmtTime(activeScan.created_at) }}</span>
+          <span v-if="activeScan" class="scope-note">范围：{{ scopeLabel(activeScan.scope) }}</span>
+        </div>
+        <el-tooltip :disabled="canExport" content="扫描成功结束后才可导出" placement="top">
+          <span>
+            <el-dropdown :disabled="!canExport || exporting" @command="handleExport">
+              <el-button type="primary" plain :icon="Download" :loading="exporting" :disabled="!canExport">
+                导出 Excel
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="">全部（双工作表）</el-dropdown-item>
+                  <el-dropdown-item command="UNCOVERED">仅未配规则</el-dropdown-item>
+                  <el-dropdown-item command="SUSPECTED_COVERED">仅疑似已覆盖</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </span>
+        </el-tooltip>
+      </div>
+
+      <el-empty
+        v-if="!activeScan"
+        description="暂无扫描结果；配置范围后发起扫描，或从「扫描历史」查看既往结果"
+        :image-size="80"
+      />
+
+      <template v-else>
+        <!-- failed 绝不能渲染成「0 个未覆盖」：展示错误与引导 -->
+        <el-alert
+          v-if="activeScan.status === 'failed'"
+          type="error"
+          :closable="false"
+          show-icon
+          class="result-alert"
+        >
+          <template #title>扫描失败，无有效结果</template>
+          <template #default>{{ activeScan.error || '未知原因，请重试或联系管理员' }}</template>
+        </el-alert>
+        <!-- warning 非空展示警示条（如 PARSE_ERROR 行提示），非阻断 -->
+        <el-alert
+          v-if="activeScan.warning"
+          type="warning"
+          :closable="false"
+          show-icon
+          class="result-alert"
+        >
+          <template #title>扫描完成，但有警示</template>
+          <template #default>{{ activeScan.warning }}</template>
+        </el-alert>
+
+        <template v-if="stats">
+          <!-- 统计卡：口径守恒 total_filtered = 后五项之和（alarm_scan_api.md 第 2 节） -->
+          <div class="stats-grid">
+            <div class="it-stat-card">
+              <div>
+                <div class="it-stat-value">{{ stats.total_filtered ?? '-' }}</div>
+                <div class="it-stat-label">参与判定</div>
+              </div>
+            </div>
+            <div class="it-stat-card">
+              <div>
+                <div class="it-stat-value stat-danger">{{ stats.uncovered ?? '-' }}</div>
+                <div class="it-stat-label">未配规则</div>
+              </div>
+            </div>
+            <div class="it-stat-card">
+              <div>
+                <div class="it-stat-value stat-warning">{{ stats.suspected_covered ?? '-' }}</div>
+                <div class="it-stat-label">疑似已覆盖</div>
+              </div>
+            </div>
+            <div class="it-stat-card">
+              <div>
+                <div class="it-stat-value">{{ stats.covered_instance ?? '-' }}</div>
+                <div class="it-stat-label">INSTANCE 覆盖</div>
+              </div>
+            </div>
+            <div class="it-stat-card">
+              <div>
+                <div class="it-stat-value">{{ stats.covered_all ?? '-' }}</div>
+                <div class="it-stat-label">ALL 覆盖</div>
+              </div>
+            </div>
+            <div class="it-stat-card">
+              <div>
+                <div class="it-stat-value">{{ stats.whitelisted ?? '-' }}</div>
+                <div class="it-stat-label">白名单</div>
+              </div>
+            </div>
+          </div>
+          <div class="stats-note">
+            口径守恒：参与判定 = INSTANCE 覆盖 + ALL 覆盖 + 白名单 + 未配规则 + 疑似已覆盖（均为去重后的资源数）
+            <template v-if="stats.parse_error_rows"> ·
+              <span class="stat-warning">PARSE_ERROR 关联行 {{ stats.parse_error_rows }} 条未参与判定，需人工核查规则</span>
+            </template>
+          </div>
+
+          <div v-if="uncoveredTypeRows.length" class="chart-box">
+            <div class="chart-title">未配规则资源类型分布</div>
+            <v-chart :option="uncoveredChartOption" autoresize class="chart" />
+          </div>
+        </template>
+
+        <!-- findings 双 Tab -->
+        <template v-if="canExport">
+          <el-tabs v-model="findingTab" class="finding-tabs">
+            <el-tab-pane name="UNCOVERED">
+              <template #label>未配规则（{{ stats?.uncovered ?? 0 }}）</template>
+            </el-tab-pane>
+            <el-tab-pane name="SUSPECTED_COVERED">
+              <template #label>疑似已覆盖（{{ stats?.suspected_covered ?? 0 }}）</template>
+            </el-tab-pane>
+          </el-tabs>
+
+          <div class="filter-bar">
+            <el-select
+              v-model="fFilters.resource_type"
+              placeholder="资源类型"
+              clearable
+              class="filter-type"
+            >
+              <el-option v-for="t in findingTypeOptions" :key="t" :label="t" :value="t" />
+            </el-select>
+            <el-select v-model="fFilters.region" placeholder="地域" clearable class="filter-region">
+              <el-option v-for="r in regionOptions" :key="r" :label="r" :value="r" />
+            </el-select>
+            <el-input
+              v-model="fFilters.keyword"
+              placeholder="资源 ID / 名称关键字"
+              clearable
+              class="filter-keyword"
+              @keyup.enter="handleFindingSearch"
+            />
+            <el-button type="primary" @click="handleFindingSearch">查询</el-button>
+            <el-button @click="handleFindingReset">重置</el-button>
+          </div>
+
+          <el-table v-loading="findingsLoading" :data="findings" class="finding-table">
+            <el-table-column v-if="findingTab === 'SUSPECTED_COVERED'" type="expand">
+              <template #default="{ row }">
+                <div class="suspect-detail">
+                  <div v-for="(reason, idx) in row.suspect_reason || []" :key="idx" class="suspect-line">
+                    <el-tag size="small" :type="reason.scope === 'TAG' ? 'warning' : 'info'" effect="plain">
+                      {{ reason.scope }}
+                    </el-tag>
+                    <span>规则 {{ reason.alarm_id }}</span>
+                    <span v-if="reason.tag_key">标签 {{ reason.tag_key }}={{ reason.tag_value }}</span>
+                    <span v-if="reason.instance_group_id">实例分组 {{ reason.instance_group_id }}</span>
+                  </div>
+                  <span v-if="!row.suspect_reason || !row.suspect_reason.length" class="form-hint">
+                    无命中详情
+                  </span>
+                  <div class="suspect-note">疑似已覆盖 = 仅被 TAG/GROUP 规则命中，需人工确认是否真实覆盖</div>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="resource_id" label="资源 ID" min-width="190" show-overflow-tooltip />
+            <el-table-column label="资源名称" min-width="150" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.resource_name || '-' }}</template>
+            </el-table-column>
+            <el-table-column prop="resource_type" label="类型" min-width="170" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.resource_type || '-' }}</template>
+            </el-table-column>
+            <el-table-column label="地域" width="130">
+              <template #default="{ row }">{{ row.region || '-' }}</template>
+            </el-table-column>
+            <template #empty>
+              <el-empty :image-size="72" description="没有符合筛选条件的发现项" />
+            </template>
+          </el-table>
+
+          <div class="pagination-bar">
+            <el-pagination
+              v-model:current-page="fPage"
+              v-model:page-size="fPerPage"
+              :total="fTotal"
+              :page-sizes="[20, 50, 100]"
+              layout="total, sizes, prev, pager, next, jumper"
+              @size-change="handleFindingSizeChange"
+              @current-change="loadFindings"
+            />
+          </div>
+        </template>
+      </template>
+    </div>
+
+    <!-- 扫描历史抽屉 -->
+    <el-drawer v-model="historyVisible" title="扫描历史" size="820px">
+      <el-table v-loading="historyLoading" :data="scans">
+        <el-table-column label="任务" width="70">
+          <template #default="{ row }">#{{ row.id }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <TaskStatusTag :status="row.status" />
+            <div v-if="row.status === 'running'" class="history-progress">{{ row.progress || 0 }}%</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="范围" width="110">
+          <template #default="{ row }">{{ scopeLabel(row.scope) }}</template>
+        </el-table-column>
+        <el-table-column label="未配/疑似" width="100">
+          <template #default="{ row }">
+            {{ row.stats?.uncovered ?? '-' }} / {{ row.stats?.suspected_covered ?? '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="发起时间" width="165">
+          <template #default="{ row }">{{ fmtTime(row.created_at) }}</template>
+        </el-table-column>
+        <el-table-column label="说明" min-width="130" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.error || row.warning || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="110" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" text type="primary" @click="viewScan(row.id)">查看</el-button>
+            <el-button
+              v-if="canWrite && (row.status === 'pending' || row.status === 'running')"
+              size="small"
+              text
+              type="danger"
+              @click="handleCancel(row.id)"
+            >
+              取消
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div class="pagination-bar">
+        <el-pagination
+          v-model:current-page="historyPage"
+          :page-size="historyPerPage"
+          :total="historyTotal"
+          layout="total, prev, pager, next"
+          @current-change="loadHistory"
+        />
+      </div>
+    </el-drawer>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { VideoPlay, Clock, Download } from '@element-plus/icons-vue'
+import { use } from 'echarts/core'
+import { CanvasRenderer } from 'echarts/renderers'
+import { BarChart } from 'echarts/charts'
+import { TooltipComponent, GridComponent } from 'echarts/components'
+import VChart from 'vue-echarts'
+import alarmScanApi from '../../services/alarmScanApi'
+import alarmRuleApi from '../../services/alarmRuleApi'
+import cloudResourceApi from '../../services/cloudResourceApi'
+import { createTaskPoller } from '../../utils/taskPoll'
+import { themeState } from '../../utils/theme'
+import { chartThemeColors } from '../../utils/chartTheme'
+import { useUserStore } from '../../stores/userStore'
+import TaskStatusTag from './TaskStatusTag.vue'
+
+use([CanvasRenderer, BarChart, TooltipComponent, GridComponent])
+
+const props = defineProps({
+  account: { type: String, default: '' },
+  provider: { type: String, default: '' },
+  canOperateProvider: { type: Boolean, default: false },
+  // 资产清单 Tab 的跨 Tab 勾选（父组件持有，切账号时由父组件清空）
+  selectedResourceIds: { type: Array, default: () => [] }
+})
+const emit = defineEmits(['goto-tab'])
+
+const userStore = useUserStore()
+const canWrite = computed(() =>
+  (userStore.isAdmin || userStore.isOperator) && props.canOperateProvider
+)
+
+const fmtTime = (v) => (v ? new Date(v).toLocaleString('zh-CN') : '-')
+
+const PHASE_LABELS = { compute: '覆盖判定计算', persist: '结果落库' }
+const phaseLabel = (phase) => PHASE_LABELS[phase] || phase || ''
+
+const SCOPE_LABELS = { all: '全量', filtered: '条件筛选', selected: '勾选' }
+const scopeLabel = (scope) => {
+  if (!scope) return '-'
+  const base = SCOPE_LABELS[scope.mode] || scope.mode
+  if (scope.mode === 'selected' && Array.isArray(scope.resource_ids)) {
+    return `${base}(${scope.resource_ids.length})`
+  }
+  return base
+}
+
+const goTab = (name) => emit('goto-tab', name)
+
+// ---- 前置状态（资产 summary 兼作类型/地域筛选数据源）----
+const summary = ref(null)
+const rulePrereq = ref(null)
+const prereqLoaded = ref(false)
+const typeOptions = computed(() => (summary.value?.by_type || []).map(g => g.group_name))
+const regionOptions = computed(() => (summary.value?.by_region || []).map(g => g.group_name))
+const prereqOk = computed(() => !!summary.value?.latest_sync && !!rulePrereq.value)
+
+const loadSummary = async () => {
+  try {
+    const res = await cloudResourceApi.getSummary({ account: props.account })
+    summary.value = res.data
+  } catch (error) {
+    console.error('加载资产概览失败:', error)
+    summary.value = null
+  }
+}
+
+// 规则前置 = 最近一次 status=success 的同步（规则数据整替更新，failed 不清空旧数据）
+const loadRulePrereq = async () => {
+  try {
+    const res = await alarmRuleApi.getSyncs({ account: props.account, per_page: 10 })
+    rulePrereq.value = (res.data.items || []).find(item => item.status === 'success') || null
+  } catch (error) {
+    console.error('加载规则同步记录失败:', error)
+    rulePrereq.value = null
+  }
+}
+
+// ---- 发起扫描 ----
+const profiles = ref([])
+const profileId = ref(null)
+const scopeMode = ref('all')
+const filteredForm = reactive({ resource_types: [], regions: [], keyword: '' })
+
+const loadProfiles = async () => {
+  if (!props.provider) {
+    profiles.value = []
+    return
+  }
+  try {
+    // 只按 provider 过滤（不带 account 参数），账号级与云级默认都要展示；
+    // 他账号的账号级 profile 在下拉里禁用，后端另有「profile 与账号不匹配」400 兜底
+    const res = await alarmScanApi.getProfiles({ provider: props.provider, per_page: 100 })
+    profiles.value = res.data.items || []
+  } catch (error) {
+    console.error('加载扫描 Profile 失败:', error)
+    profiles.value = []
+  }
+}
+
+const SELECTED_LIMIT = 1000
+
+const submitDisabledReason = computed(() => {
+  if (!props.canOperateProvider) return '该云厂商即将支持'
+  if (!canWrite.value) return '需要管理员或运营角色'
+  if (scopeMode.value === 'selected' && !props.selectedResourceIds.length) {
+    return '请先在「资产清单」Tab 勾选资源'
+  }
+  if (scopeMode.value === 'selected' && props.selectedResourceIds.length > SELECTED_LIMIT) {
+    return `勾选数超出 ${SELECTED_LIMIT} 上限，请改用条件筛选`
+  }
+  return ''
+})
+const canSubmit = computed(() => !!props.account && !submitDisabledReason.value && !polling.value)
+
+// scope 三模式（alarm_scan_api.md 第 1 节）：filtered 只传非空条件
+const buildScope = () => {
+  if (scopeMode.value === 'filtered') {
+    const scope = { mode: 'filtered' }
+    if (filteredForm.resource_types.length) scope.resource_types = [...filteredForm.resource_types]
+    if (filteredForm.regions.length) scope.regions = [...filteredForm.regions]
+    if (filteredForm.keyword.trim()) scope.keyword = filteredForm.keyword.trim()
+    return scope
+  }
+  if (scopeMode.value === 'selected') {
+    return { mode: 'selected', resource_ids: [...props.selectedResourceIds] }
+  }
+  return { mode: 'all' }
+}
+
+// ---- 扫描任务（202 + 轮询；扫描是库内计算，通常秒级，间隔取 2s）----
+const activeScan = ref(null) // 当前展示的扫描任务行（含终态 stats）
+const findings = ref([])
+const findingsLoading = ref(false)
+
+const handleTerminal = (row) => {
+  activeScan.value = row
+  if (row.status === 'success') ElMessage.success('扫描完成')
+  if (row.status === 'success' || row.status === 'partial') {
+    fPage.value = 1
+    loadFindings()
+  }
+}
+
+const poller = createTaskPoller({
+  fetchTask: (id) => alarmScanApi.getScan(id),
+  intervalMs: 2000,
+  onUpdate: (row) => {
+    activeScan.value = row
+  },
+  onTerminal: handleTerminal
+})
+const polling = computed(() => poller.polling.value)
+
+const handleCreateScan = async () => {
+  try {
+    const res = await alarmScanApi.createScan({
+      account: props.account,
+      profile_id: profileId.value || undefined,
+      scope: buildScope()
+    })
+    activeScan.value = res.data
+    findings.value = []
+    fTotal.value = 0
+    poller.start(res.data)
+  } catch (error) {
+    // 提示已由拦截器弹出；400=前置未满足（message 含指引）、409=已有扫描在跑（接管轮询）
+    console.error('发起扫描失败:', error)
+    if (error.httpStatus === 409) resumeRunningScan()
+  }
+}
+
+const handleCancel = async (scanId) => {
+  try {
+    await alarmScanApi.cancelScan(scanId)
+    ElMessage.info('已请求取消，任务将在最近检查点结束')
+  } catch (error) {
+    console.error('取消扫描失败:', error)
+  }
+}
+
+// 进入页面/切账号时接管进行中的扫描（如用户刷新过页面）
+const resumeRunningScan = async () => {
+  try {
+    const res = await alarmScanApi.getScans({ account: props.account, per_page: 1 })
+    const latest = res?.data?.items?.[0]
+    if (latest && !poller.isTerminal(latest)) poller.start(latest)
+  } catch (error) {
+    console.error('检查进行中的扫描失败:', error)
+  }
+}
+
+// 默认展示最近一次扫描（终态直接渲染结果，进行中则接管轮询）
+const initViewScan = async () => {
+  try {
+    const res = await alarmScanApi.getScans({ account: props.account, per_page: 1 })
+    const latest = res?.data?.items?.[0]
+    if (!latest) return
+    if (!poller.isTerminal(latest)) {
+      poller.start(latest)
+      return
+    }
+    activeScan.value = latest
+    if (latest.status === 'success' || latest.status === 'partial') loadFindings()
+  } catch (error) {
+    console.error('加载最近扫描失败:', error)
+  }
+}
+
+// ---- 结果统计与图表 ----
+const stats = computed(() => activeScan.value?.stats || null)
+const canExport = computed(() =>
+  ['success', 'partial'].includes(activeScan.value?.status)
+)
+
+const tc = computed(() => chartThemeColors(themeState.mode))
+const uncoveredTypeRows = computed(() => {
+  const byType = stats.value?.uncovered_by_type || {}
+  // 横向柱图 y 轴自下而上，升序让数量最多的类型在顶部
+  return Object.entries(byType).sort((a, b) => a[1] - b[1])
+})
+const uncoveredChartOption = computed(() => ({
+  color: tc.value.palette,
+  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+  grid: { left: 8, right: 32, top: 8, bottom: 8, containLabel: true },
+  xAxis: {
+    type: 'value',
+    axisLabel: { color: tc.value.textColor },
+    splitLine: { lineStyle: { color: tc.value.axisLine, opacity: 0.5 } }
+  },
+  yAxis: {
+    type: 'category',
+    data: uncoveredTypeRows.value.map(([name]) => name),
+    axisLine: { lineStyle: { color: tc.value.axisLine } },
+    axisLabel: { color: tc.value.textColor }
+  },
+  series: [{
+    type: 'bar',
+    data: uncoveredTypeRows.value.map(([, count]) => count),
+    barMaxWidth: 18,
+    itemStyle: { borderRadius: [0, 4, 4, 0] }
+  }]
+}))
+
+// ---- findings ----
+const findingTab = ref('UNCOVERED')
+const fPage = ref(1)
+const fPerPage = ref(20)
+const fTotal = ref(0)
+const fFilters = reactive({ resource_type: '', region: '', keyword: '' })
+
+const findingTypeOptions = computed(() => {
+  const byType = findingTab.value === 'UNCOVERED'
+    ? stats.value?.uncovered_by_type
+    : stats.value?.suspected_by_type
+  return Object.keys(byType || {})
+})
+
+const loadFindings = async () => {
+  if (!canExport.value || !activeScan.value) return
+  findingsLoading.value = true
+  try {
+    const res = await alarmScanApi.getFindings(activeScan.value.id, {
+      finding_type: findingTab.value,
+      resource_type: fFilters.resource_type || undefined,
+      region: fFilters.region || undefined,
+      keyword: fFilters.keyword.trim() || undefined,
+      page: fPage.value,
+      per_page: fPerPage.value
+    })
+    findings.value = res.data.items || []
+    fTotal.value = res.data.pagination?.total ?? 0
+  } catch (error) {
+    console.error('加载扫描结果明细失败:', error)
+    findings.value = []
+    fTotal.value = 0
+  } finally {
+    findingsLoading.value = false
+  }
+}
+
+const handleFindingSearch = () => {
+  fPage.value = 1
+  loadFindings()
+}
+
+const handleFindingReset = () => {
+  fFilters.resource_type = ''
+  fFilters.region = ''
+  fFilters.keyword = ''
+  fPage.value = 1
+  loadFindings()
+}
+
+const handleFindingSizeChange = () => {
+  fPage.value = 1
+  loadFindings()
+}
+
+// 两个 Tab 的类型分布不同，切换时清掉筛选避免带着失效条件查询
+watch(findingTab, () => {
+  fFilters.resource_type = ''
+  fFilters.region = ''
+  fFilters.keyword = ''
+  fPage.value = 1
+  loadFindings()
+})
+
+// ---- 导出（文件流走 api.js 的 download 通道，文件名从 Content-Disposition 解析）----
+const exporting = ref(false)
+
+const handleExport = async (findingType) => {
+  if (!activeScan.value) return
+  exporting.value = true
+  try {
+    const filename = await alarmScanApi.exportFindings(
+      activeScan.value.id,
+      findingType ? { finding_type: findingType } : {}
+    )
+    ElMessage.success(`已导出：${filename}`)
+  } catch (error) {
+    // 409（扫描未成功）等提示已由拦截器弹出
+    console.error('导出扫描结果失败:', error)
+  } finally {
+    exporting.value = false
+  }
+}
+
+// ---- 扫描历史抽屉 ----
+const historyVisible = ref(false)
+const scans = ref([])
+const historyLoading = ref(false)
+const historyPage = ref(1)
+const historyPerPage = ref(10)
+const historyTotal = ref(0)
+
+const loadHistory = async () => {
+  historyLoading.value = true
+  try {
+    const res = await alarmScanApi.getScans({
+      account: props.account,
+      page: historyPage.value,
+      per_page: historyPerPage.value
+    })
+    scans.value = res.data.items || []
+    historyTotal.value = res.data.pagination?.total ?? 0
+  } catch (error) {
+    console.error('加载扫描历史失败:', error)
+    scans.value = []
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+const openHistory = () => {
+  historyVisible.value = true
+  historyPage.value = 1
+  loadHistory()
+}
+
+const viewScan = async (scanId) => {
+  try {
+    const res = await alarmScanApi.getScan(scanId)
+    activeScan.value = res.data
+    historyVisible.value = false
+    fFilters.resource_type = ''
+    fFilters.region = ''
+    fFilters.keyword = ''
+    fPage.value = 1
+    findingTab.value = 'UNCOVERED'
+    if (['success', 'partial'].includes(res.data?.status)) loadFindings()
+    else findings.value = []
+  } catch (error) {
+    console.error('加载扫描详情失败:', error)
+  }
+}
+
+// ---- 生命周期与账号切换 ----
+const loadAll = async () => {
+  if (!props.account) return
+  prereqLoaded.value = false
+  await Promise.all([loadSummary(), loadRulePrereq()])
+  prereqLoaded.value = true
+  loadProfiles()
+  initViewScan()
+}
+
+watch(() => props.account, (val, old) => {
+  if (val === old) return
+  poller.stop()
+  activeScan.value = null
+  findings.value = []
+  fTotal.value = 0
+  profileId.value = null
+  scopeMode.value = 'all'
+  filteredForm.resource_types = []
+  filteredForm.regions = []
+  filteredForm.keyword = ''
+  fFilters.resource_type = ''
+  fFilters.region = ''
+  fFilters.keyword = ''
+  fPage.value = 1
+  findingTab.value = 'UNCOVERED'
+  summary.value = null
+  rulePrereq.value = null
+  loadAll()
+})
+
+onMounted(loadAll)
+// 组件卸载必须停表，否则轮询泄漏
+onUnmounted(() => poller.stop())
+</script>
+
+<style scoped>
+.scan-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--it-space-lg);
+}
+
+.panel-box {
+  border: 1px solid var(--it-border-lighter);
+  border-radius: var(--it-radius-base);
+  padding: var(--it-space-lg);
+}
+
+.panel-box-title {
+  font-size: var(--it-font-body);
+  font-weight: 600;
+  color: var(--it-text-primary);
+  margin-bottom: var(--it-space-md);
+}
+
+.prereq-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--it-space-md);
+  flex-wrap: wrap;
+}
+
+.prereq-item {
+  display: flex;
+  align-items: center;
+  gap: var(--it-space-sm);
+}
+
+.prereq-label {
+  font-size: var(--it-font-body);
+  color: var(--it-text-regular);
+  font-weight: 500;
+}
+
+.prereq-time {
+  font-size: var(--it-font-caption);
+  color: var(--it-text-secondary);
+}
+
+.prereq-alert {
+  margin-top: var(--it-space-md);
+}
+
+.scan-form {
+  max-width: 860px;
+}
+
+.profile-select {
+  width: 320px;
+}
+
+.option-name {
+  margin-right: var(--it-space-sm);
+}
+
+.form-hint {
+  font-size: var(--it-font-caption);
+  color: var(--it-text-secondary);
+  margin-left: var(--it-space-md);
+}
+
+.hint-error {
+  color: var(--it-color-danger);
+}
+
+.filtered-form {
+  display: flex;
+  gap: var(--it-space-md);
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.ff-types {
+  width: 260px;
+}
+
+.ff-regions {
+  width: 200px;
+}
+
+.ff-keyword {
+  width: 220px;
+}
+
+.history-btn {
+  margin-left: var(--it-space-md);
+}
+
+.running-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--it-space-md);
+  border-top: 1px solid var(--it-border-lighter);
+  padding-top: var(--it-space-md);
+}
+
+.scan-progress {
+  width: 200px;
+}
+
+.phase-text {
+  font-size: var(--it-font-caption);
+  color: var(--it-text-secondary);
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--it-space-md);
+  flex-wrap: wrap;
+  margin-bottom: var(--it-space-md);
+}
+
+.result-title {
+  display: flex;
+  align-items: center;
+  gap: var(--it-space-md);
+  margin-bottom: 0;
+  flex-wrap: wrap;
+}
+
+.scope-note {
+  font-size: var(--it-font-caption);
+  color: var(--it-text-secondary);
+  font-weight: 400;
+}
+
+.result-alert {
+  margin-bottom: var(--it-space-md);
+}
+
+/* 六张统计卡：比全局 .it-stat-row 的 220px 下限更窄，保证常见宽度下单行放下 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--it-space-md);
+  margin-bottom: var(--it-space-sm);
+}
+
+.stats-grid .it-stat-card {
+  padding: var(--it-space-md) var(--it-space-lg);
+}
+
+.stat-danger {
+  color: var(--it-color-danger);
+}
+
+.stat-warning {
+  color: var(--it-color-warning);
+}
+
+.stats-note {
+  font-size: var(--it-font-caption);
+  color: var(--it-text-secondary);
+  margin-bottom: var(--it-space-lg);
+}
+
+.chart-box {
+  border: 1px solid var(--it-border-lighter);
+  border-radius: var(--it-radius-base);
+  padding: var(--it-space-lg);
+  margin-bottom: var(--it-space-lg);
+}
+
+.chart-title {
+  font-size: var(--it-font-body);
+  font-weight: 600;
+  color: var(--it-text-primary);
+  margin-bottom: var(--it-space-md);
+}
+
+.chart {
+  height: 240px;
+}
+
+.finding-tabs {
+  margin-bottom: var(--it-space-md);
+}
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--it-space-md);
+  flex-wrap: wrap;
+  margin-bottom: var(--it-space-md);
+}
+
+.filter-type {
+  width: 220px;
+}
+
+.filter-region {
+  width: 150px;
+}
+
+.filter-keyword {
+  width: 220px;
+}
+
+.pagination-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--it-space-md);
+}
+
+.suspect-detail {
+  padding: var(--it-space-sm) var(--it-space-xl);
+}
+
+.suspect-line {
+  display: flex;
+  align-items: center;
+  gap: var(--it-space-sm);
+  font-size: var(--it-font-caption);
+  color: var(--it-text-regular);
+  line-height: 2;
+}
+
+.suspect-note {
+  font-size: var(--it-font-caption);
+  color: var(--it-text-secondary);
+  margin-top: var(--it-space-xs);
+}
+
+.history-progress {
+  font-size: var(--it-font-caption);
+  color: var(--it-text-secondary);
+  margin-top: 2px;
+}
+</style>

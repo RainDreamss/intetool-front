@@ -1,0 +1,238 @@
+<template>
+  <div class="it-page">
+    <div class="it-page-header">
+      <div>
+        <h2 class="it-page-title">云资源管理</h2>
+        <p class="it-page-subtitle">云资产清单 · 告警规则同步 · 云监控覆盖扫描</p>
+      </div>
+    </div>
+
+    <el-card>
+      <template #header>
+        <span class="it-card-title">云账号</span>
+      </template>
+      <div class="account-bar">
+        <el-select
+          v-model="account"
+          placeholder="请选择云账号"
+          filterable
+          :loading="accountsLoading"
+          class="account-select"
+        >
+          <el-option v-for="item in accounts" :key="item.value" :label="item.label" :value="item.value">
+            <span class="option-name">{{ item.label }}</span>
+            <el-tag
+              size="small"
+              effect="plain"
+              :type="SUPPORTED_PROVIDERS.includes(item.cloud_provider) ? 'success' : 'info'"
+            >
+              {{ PROVIDER_LABELS[item.cloud_provider] || item.cloud_provider }}
+            </el-tag>
+          </el-option>
+        </el-select>
+        <span v-if="account && !canOperateProvider" class="account-hint">
+          当前仅阿里云支持资产刷新 / 规则同步 / 覆盖扫描，该厂商即将支持（查询不受影响）
+        </span>
+        <span v-else-if="!accountsLoading && !accounts.length" class="account-hint">
+          暂无云账号；管理员可经右上角头像下拉「云账号管理」添加
+        </span>
+      </div>
+    </el-card>
+
+    <!-- Tab 懒渲染 + 常驻（element-plus lazy）：任务轮询与资产勾选状态在切换 Tab 后仍需保留 -->
+    <el-tabs v-model="activeTab" type="border-card" class="module-tabs">
+      <el-tab-pane name="inventory" lazy>
+        <template #label>
+          <div class="tab-label"><el-icon><Box /></el-icon><span>资产清单</span></div>
+        </template>
+        <ResourceInventory
+          :account="account"
+          :provider="provider"
+          :can-operate-provider="canOperateProvider"
+          @selection-change="handleSelectionChange"
+        />
+      </el-tab-pane>
+      <el-tab-pane name="rules" lazy>
+        <template #label>
+          <div class="tab-label"><el-icon><Bell /></el-icon><span>告警规则</span></div>
+        </template>
+        <AlarmRulesPanel
+          :account="account"
+          :provider="provider"
+          :can-operate-provider="canOperateProvider"
+        />
+      </el-tab-pane>
+      <el-tab-pane name="scan" lazy>
+        <template #label>
+          <div class="tab-label"><el-icon><Aim /></el-icon><span>扫描检查</span></div>
+        </template>
+        <ScanCenter
+          :account="account"
+          :provider="provider"
+          :can-operate-provider="canOperateProvider"
+          :selected-resource-ids="selectedResourceIds"
+          @goto-tab="(name) => (activeTab = name)"
+        />
+      </el-tab-pane>
+      <!-- 配置管理仅 admin 可见（profile / 映射表写操作后端也仅 admin） -->
+      <el-tab-pane v-if="isAdmin" name="config" lazy>
+        <template #label>
+          <div class="tab-label"><el-icon><Setting /></el-icon><span>配置管理</span></div>
+        </template>
+        <ScanConfig :accounts="accounts" />
+      </el-tab-pane>
+    </el-tabs>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { Box, Bell, Aim, Setting } from '@element-plus/icons-vue'
+import cloudAccountApi from '../services/cloudAccountApi'
+import { useUserStore } from '../stores/userStore'
+import ResourceInventory from './cloud-resource/ResourceInventory.vue'
+import AlarmRulesPanel from './cloud-resource/AlarmRulesPanel.vue'
+import ScanCenter from './cloud-resource/ScanCenter.vue'
+import ScanConfig from './cloud-resource/ScanConfig.vue'
+
+const userStore = useUserStore()
+const isAdmin = computed(() => userStore.isAdmin)
+
+// 后端当前仅支持阿里云的同步与扫描（交付节奏见后端 docs/cloud_resource_api.md 头部说明；
+// 未支持的厂商发起写操作返回 400）。后续逐云交付时同步扩充，约定同 SharedBandwidth 的 SUPPORTED_PROVIDERS。
+const SUPPORTED_PROVIDERS = ['aliyun']
+const PROVIDER_LABELS = {
+  aliyun: '阿里云',
+  huaweicloud: '华为云',
+  tencentcloud: '腾讯云',
+  volcengine: '火山云'
+}
+
+const accounts = ref([]) // { value: en_name, label: cn_name, cloud_provider }
+const accountsLoading = ref(false)
+const account = ref('')
+const activeTab = ref('inventory')
+// 资产清单 Tab 的勾选跨 Tab 共享：扫描检查的「按勾选资源」模式直接消费
+const selectedResourceIds = ref([])
+
+const provider = computed(() => accounts.value.find(item => item.value === account.value)?.cloud_provider || '')
+const canOperateProvider = computed(() => SUPPORTED_PROVIDERS.includes(provider.value))
+
+const fetchAccounts = async () => {
+  accountsLoading.value = true
+  try {
+    const res = await cloudAccountApi.getCloudAccounts({ page: 1, per_page: 100 })
+    accounts.value = (res.data.items || []).map(item => ({
+      value: item.en_name,
+      label: item.cn_name || item.en_name,
+      cloud_provider: item.cloud_provider
+    }))
+    // 默认选中第一个可操作（阿里云）账号；没有则选第一个账号（查询类功能仍可用）
+    if (!accounts.value.some(item => item.value === account.value)) {
+      const preferred = accounts.value.find(item => SUPPORTED_PROVIDERS.includes(item.cloud_provider))
+      account.value = (preferred || accounts.value[0])?.value || ''
+    }
+  } catch (error) {
+    // 401 等错误由 api.js 拦截器统一处理（弹登录框），这里只做状态清理
+    console.error('加载云账号列表失败:', error)
+    accounts.value = []
+  } finally {
+    accountsLoading.value = false
+  }
+}
+
+const handleSelectionChange = (ids) => {
+  selectedResourceIds.value = ids
+}
+
+// 切换账号后旧勾选全部失效（资源归属旧账号）
+watch(account, () => {
+  selectedResourceIds.value = []
+})
+
+// 登录成功后重新拉账号（全局事件约定，同 SharedBandwidth）
+const handleLoginSuccess = () => {
+  fetchAccounts()
+}
+
+onMounted(() => {
+  window.addEventListener('login-success', handleLoginSuccess)
+  fetchAccounts()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('login-success', handleLoginSuccess)
+})
+</script>
+
+<style scoped>
+.account-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--it-space-md);
+  flex-wrap: wrap;
+}
+
+.account-select {
+  width: 280px;
+}
+
+.option-name {
+  margin-right: var(--it-space-sm);
+}
+
+.account-hint {
+  font-size: var(--it-font-caption);
+  color: var(--it-text-secondary);
+}
+
+.module-tabs {
+  background: var(--it-bg-card);
+  border: 1px solid var(--it-border-lighter);
+  border-radius: var(--it-radius-base);
+  box-shadow: var(--it-shadow-card);
+  overflow: hidden;
+}
+
+.module-tabs :deep(> .el-tabs__header) {
+  background: var(--it-bg-soft);
+  border-bottom: 1px solid var(--it-border-lighter);
+  margin: 0;
+}
+
+.module-tabs :deep(> .el-tabs__header .el-tabs__nav-wrap::after) {
+  display: none;
+}
+
+.module-tabs :deep(> .el-tabs__header .el-tabs__item) {
+  color: var(--it-text-regular);
+  font-weight: 500;
+  height: 44px;
+  line-height: 44px;
+  border: none;
+  transition: color 0.2s ease;
+}
+
+.module-tabs :deep(> .el-tabs__header .el-tabs__item:hover) {
+  color: var(--it-color-primary);
+}
+
+.module-tabs :deep(> .el-tabs__header .el-tabs__item.is-active) {
+  color: var(--it-color-primary);
+  background: var(--it-bg-card);
+  font-weight: 600;
+  border-bottom: 2px solid var(--it-color-primary);
+}
+
+.module-tabs :deep(.el-tabs__content) {
+  padding: var(--it-space-lg);
+  background: var(--it-bg-card);
+}
+
+.tab-label {
+  display: flex;
+  align-items: center;
+  gap: var(--it-space-sm);
+  font-weight: 500;
+}
+</style>
