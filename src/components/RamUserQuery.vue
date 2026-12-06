@@ -17,49 +17,10 @@
               </el-col>
             </el-row>
 
-            <!-- 按云厂商选择 -->
-            <el-row v-if="queryForm.selectionMode === 'provider'" :gutter="20">
-              <el-col :span="12">
-                <el-form-item label="云厂商">
-                  <el-select
-                    v-model="queryForm.selectedProvider"
-                    placeholder="请选择云厂商"
-                    style="width: 100%;"
-                    multiple
-                    @change="handleProviderChange"
-                  >
-                    <el-option label="阿里云" value="aliyun" />
-                    <el-option label="腾讯云" value="tencentcloud" />
-                    <el-option label="火山云" value="volcengine" />
-                    <el-option label="华为云" value="huaweicloud" />
-                  </el-select>
-                  <div class="input-tip">
-                    已自动选择该云厂商下的所有账号（{{ providerAccountCount }} 个）
-                  </div>
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item label="RAM用户名">
-                  <el-input
-                    v-model="queryForm.user_names_text"
-                    type="textarea"
-                    :rows="4"
-                    placeholder="请输入RAM用户名，每行一个或用逗号分隔&#10;例如：&#10;user1, user2&#10;或&#10;user1&#10;user2&#10;"
-                  />
-                  <div class="input-tip" :class="{ 'error': isUserNamesExceeded }">
-                    支持逗号或换行分隔。当前: {{ userNameCount }} / {{ MAX_USER_NAMES }} 个
-                    <span v-if="isUserNamesExceeded" class="error-text">
-                      （超过最大限制，请删除多余的用户名）
-                    </span>
-                  </div>
-                </el-form-item>
-              </el-col>
-            </el-row>
-
-            <!-- 按账号选择 -->
-            <el-row v-if="queryForm.selectionMode === 'account'" :gutter="20">
-              <el-col :span="12">
-                <el-form-item label="云账号">
+            <!-- 查询主体：左栏选择器 + 贴底按钮行，右栏用户名文本域；两栏等高，按钮填补左栏空白 -->
+            <el-row :gutter="20">
+              <el-col :span="12" class="selector-col">
+                <el-form-item v-if="queryForm.selectionMode === 'account'" label="云账号">
                   <el-select
                     v-model="queryForm.selectedAccounts"
                     multiple
@@ -81,6 +42,35 @@
                     当前已选择: {{ queryForm.selectedAccounts.length }} 个账号
                   </div>
                 </el-form-item>
+                <el-form-item v-else label="云厂商">
+                  <el-select
+                    v-model="queryForm.selectedProvider"
+                    placeholder="请选择云厂商"
+                    style="width: 100%;"
+                    multiple
+                    @change="handleProviderChange"
+                  >
+                    <el-option label="阿里云" value="aliyun" />
+                    <el-option label="腾讯云" value="tencentcloud" />
+                    <el-option label="火山云" value="volcengine" />
+                    <el-option label="华为云" value="huaweicloud" />
+                  </el-select>
+                  <div class="input-tip">
+                    已自动选择该云厂商下的所有账号（{{ providerAccountCount }} 个）
+                  </div>
+                </el-form-item>
+                <div class="form-actions">
+                  <el-button
+                    type="primary"
+                    @click="handleQuery"
+                    :loading="loading"
+                    :disabled="queryForm.selectedAccounts.length === 0 || isUserNamesExceeded"
+                    :title="isUserNamesExceeded ? '用户名数量超过最大限制（15个）' : ''"
+                  >
+                    {{ loading ? '查询中...' : '查询' }}
+                  </el-button>
+                  <el-button @click="handleClear">清空</el-button>
+                </div>
               </el-col>
               <el-col :span="12">
                 <el-form-item label="RAM用户名">
@@ -99,19 +89,6 @@
                 </el-form-item>
               </el-col>
             </el-row>
-
-        <div class="form-actions">
-          <el-button
-            type="primary"
-            @click="handleQuery"
-            :loading="loading"
-            :disabled="queryForm.selectedAccounts.length === 0 || isUserNamesExceeded"
-            :title="isUserNamesExceeded ? '用户名数量超过最大限制（15个）' : ''"
-          >
-            {{ loading ? '查询中...' : '查询' }}
-          </el-button>
-          <el-button @click="handleClear">清空</el-button>
-        </div>
       </el-form>
     </el-card>
 
@@ -738,11 +715,18 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 按钮行：紧跟表单字段，间距走 token */
+/* 左栏：纵向 flex 撑满等高行，按钮行贴底填补空白 */
+.selector-col {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 按钮行：margin-top auto 贴左栏底缘，与右栏文本域底对齐 */
 .form-actions {
   display: flex;
   gap: var(--it-space-md);
-  margin-top: var(--it-space-lg);
+  margin-top: auto;
+  padding-top: var(--it-space-lg);
 }
 
 .input-tip {
