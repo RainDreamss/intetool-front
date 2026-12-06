@@ -188,13 +188,27 @@ service.interceptors.request.use(
 // 响应拦截器
 service.interceptors.response.use(
   response => {
+    // blob 响应（文件下载，如扫描结果 Excel）不是 JSON 外壳：
+    // 返回完整 axios response，download() 需要从 headers 的 Content-Disposition 解析文件名
+    if (response.config.responseType === 'blob') {
+      return response
+    }
     // 2xx 即成功（契约见文件头注释），直接返回外壳 { code, message, data, trace_id }。
     // 注意：这里返回的是响应体本身，不是 axios response，组件不要再 .data 一层拿外壳。
     const res = response.data
     console.log('Response:', res)
     return res
   },
-  error => {
+  async error => {
+    // blob 请求出错时 response.data 是 Blob（如「扫描未成功不允许导出」的 409 JSON 错误体），
+    // 先还原成 JSON 外壳，normalizeApiError 才能拿到后端真实 message
+    if (error.response?.data instanceof Blob) {
+      try {
+        error.response.data = JSON.parse(await error.response.data.text())
+      } catch (parseErr) {
+        console.warn('blob 错误体不是合法 JSON，按通用错误处理', parseErr)
+      }
+    }
     const apiError = normalizeApiError(error)
     const { httpStatus, code, message, traceId } = apiError
     // 请求级 opt-out：service 里传 request({ ..., silent: true }) 后拦截器不弹任何提示，
@@ -320,6 +334,37 @@ export const upload = (url, file, onUploadProgress) => {
       }
     }
   })
+}
+
+// 文件下载（blob 通道）：GET 拉文件流并触发浏览器保存，resolve 最终文件名。
+// 与 JSON 接口的区别：响应不是 { code, message, data } 外壳，文件名在
+// Content-Disposition 头（RFC 5987 的 filename*=UTF-8''… 优先，兼容中文文件名）。
+// 出错时（如 409）拦截器已把 Blob 错误体还原成外壳并统一 toast，调用方 catch 只做状态清理。
+export const download = async (url, params = {}, fallbackFilename = 'download') => {
+  const response = await service({
+    url,
+    method: 'get',
+    params,
+    responseType: 'blob'
+  })
+  const disposition = response.headers?.['content-disposition'] || ''
+  let filename = fallbackFilename
+  const utf8Match = disposition.match(/filename\*=(?:UTF-8|utf-8)''([^;]+)/)
+  const plainMatch = disposition.match(/filename="?([^";]+)"?/)
+  if (utf8Match) {
+    filename = decodeURIComponent(utf8Match[1])
+  } else if (plainMatch) {
+    filename = plainMatch[1]
+  }
+  const blobUrl = window.URL.createObjectURL(response.data)
+  const link = document.createElement('a')
+  link.href = blobUrl
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  window.URL.revokeObjectURL(blobUrl)
+  return filename
 }
 
 export default service

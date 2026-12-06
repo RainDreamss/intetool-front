@@ -46,8 +46,8 @@ import { useUserStore } from '../stores/userStore'
 
 
 
-// Props
-// eslint-disable-next-line no-undef
+// Props（defineProps/defineEmits 的 no-undef 已由 package.json eslintConfig 的
+// vue/setup-compiler-macros env 全局解决，不需要逐处 disable 注释）
 const props = defineProps({
   visible: {
     type: Boolean,
@@ -56,7 +56,6 @@ const props = defineProps({
 })
 
 // Emits
-// eslint-disable-next-line no-undef
 const emit = defineEmits(['update:visible', 'login-success'])
 
 // 全局用户store
