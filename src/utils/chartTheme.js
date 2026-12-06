@@ -9,3 +9,19 @@ export const CHART_PALETTE = [
   '#b37feb',
   '#36cfc9'
 ]
+
+// 暗色下用提亮一档的同色系，保证深底上的对比度
+export const CHART_PALETTE_DARK = [
+  '#79bbff',
+  '#95d475',
+  '#eebe77',
+  '#f89898',
+  '#a6a9ad',
+  '#c6a2f0',
+  '#66d4e0'
+]
+
+// 图表随主题取色：echarts option 读不了 CSS 变量，由组件按 themeState.mode 调用
+export const chartThemeColors = (mode) => (mode === 'dark'
+  ? { palette: CHART_PALETTE_DARK, pieBorder: '#1d1e1f', textColor: '#cfd3dc', axisLine: '#414243' }
+  : { palette: CHART_PALETTE, pieBorder: '#ffffff', textColor: '#606266', axisLine: '#dcdfe6' })

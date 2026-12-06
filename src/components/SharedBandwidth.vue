@@ -518,6 +518,8 @@ import {
   GridComponent
 } from 'echarts/components'
 import VChart from 'vue-echarts'
+import { chartThemeColors } from '../utils/chartTheme'
+import { themeState } from '../utils/theme'
 
 // 注册 ECharts 组件
 use([
@@ -875,13 +877,16 @@ const computedChartData = computed(() => {
 
 // 饼图配置
 const pieOption = computed(() => {
+  const tc = chartThemeColors(themeState.mode)
   return {
+    color: tc.palette,
     title: {
       text: 'IP带宽占比分布',
       left: 'center',
       textStyle: {
         fontSize: 14,
-        fontWeight: 'normal'
+        fontWeight: 'normal',
+        color: tc.textColor
       }
     },
     tooltip: {
@@ -896,6 +901,7 @@ const pieOption = computed(() => {
       left: 10,
       top: 30,
       bottom: 30,
+      textStyle: { color: tc.textColor },
       data: computedChartData.value.pieData.map(item => item.name),
       formatter: (name) => {
         const item = computedChartData.value.pieData.find(d => d.name === name)
@@ -910,7 +916,7 @@ const pieOption = computed(() => {
         avoidLabelOverlap: false,
         itemStyle: {
           borderRadius: 4,
-          borderColor: '#fff',
+          borderColor: tc.pieBorder,
           borderWidth: 2
         },
         label: {
@@ -946,13 +952,16 @@ const barDataTypeMap = {
 // 柱状图配置
 const barOption = computed(() => {
   const typeLabel = barDataTypeMap[barDataType.value] || barDataType.value
+  const tc = chartThemeColors(themeState.mode)
   return {
+    color: tc.palette,
     title: {
       text: `Top ${typeLabel}带宽使用情况`,
       left: 'center',
       textStyle: {
         fontSize: 14,
-        fontWeight: 'normal'
+        fontWeight: 'normal',
+        color: tc.textColor
       }
     },
     tooltip: {
@@ -978,7 +987,11 @@ const barOption = computed(() => {
       boundaryGap: [0, 0.01],
       name: '带宽 (Mbps)',
       nameLocation: 'middle',
-      nameGap: 30
+      nameGap: 30,
+      nameTextStyle: { color: tc.textColor },
+      axisLabel: { color: tc.textColor },
+      axisLine: { lineStyle: { color: tc.axisLine } },
+      splitLine: { lineStyle: { color: tc.axisLine } }
     },
     yAxis: {
       type: 'category',
@@ -986,8 +999,10 @@ const barOption = computed(() => {
       axisLabel: {
         fontSize: 10,
         overflow: 'truncate',
-        width: 80
-      }
+        width: 80,
+        color: tc.textColor
+      },
+      axisLine: { lineStyle: { color: tc.axisLine } }
     },
     series: [
       {
@@ -995,9 +1010,7 @@ const barOption = computed(() => {
         type: 'bar',
         data: [...computedChartData.value.barData.yAxis].reverse(),
         itemStyle: {
-          color: new URLSearchParams(location.search).get('theme') === 'dark'
-            ? '#409EFF'
-            : '#1890ff'
+          color: tc.palette[0]
         }
       }
     ]

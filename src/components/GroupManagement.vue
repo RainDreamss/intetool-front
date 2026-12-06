@@ -496,7 +496,7 @@ const handleLoginSuccess = () => {
   text-align: right;
   position: sticky;
   bottom: 0;
-  background: white;
+  background: var(--it-bg-card);
   padding: 10px 0;
 }
 
@@ -509,8 +509,8 @@ const handleLoginSuccess = () => {
 }
 
 :deep(.el-card__header) {
-  background-color: #fafafa;
-  border-bottom: 1px solid #ebeef5;
+  background-color: var(--it-bg-soft);
+  border-bottom: 1px solid var(--it-border-lighter);
   padding: 18px 20px;
 }
 </style>

@@ -85,12 +85,25 @@
 
       <!-- 底部区域 -->
       <div class="sidebar-footer">
-        <!-- 折叠按钮 -->
-        <div class="collapse-btn" @click="toggleSidebar">
-          <el-icon>
-            <Fold v-if="!isCollapsed" />
-            <Expand v-else />
-          </el-icon>
+        <div class="footer-actions">
+          <!-- 主题切换：dark class 挂 html，token 表见 src/styles/theme.css -->
+          <div
+            class="collapse-btn"
+            :title="themeState.mode === 'dark' ? '切换浅色模式' : '切换深色模式'"
+            @click="toggleTheme"
+          >
+            <el-icon>
+              <Sunny v-if="themeState.mode === 'dark'" />
+              <Moon v-else />
+            </el-icon>
+          </div>
+          <!-- 折叠按钮 -->
+          <div class="collapse-btn" @click="toggleSidebar">
+            <el-icon>
+              <Fold v-if="!isCollapsed" />
+              <Expand v-else />
+            </el-icon>
+          </div>
         </div>
 
         <!-- 用户信息 -->
@@ -135,7 +148,8 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DataAnalysis, Monitor, Iphone, Message, EditPen, Connection, Lock, Search, User, Fold, Expand, Operation, Tools } from '@element-plus/icons-vue'
+import { DataAnalysis, Monitor, Iphone, Message, EditPen, Connection, Lock, Search, User, Fold, Expand, Operation, Tools, Sunny, Moon } from '@element-plus/icons-vue'
+import { themeState, toggleTheme } from './utils/theme'
 import { ElMessage } from 'element-plus'
 
 import LoginDialog from './components/LoginDialog.vue'
@@ -357,13 +371,13 @@ body,
 
 .layout-container {
   height: 100vh;
-  background-color: #f5f7fa;
+  background-color: var(--it-bg-page);
 }
 
 /* 侧边栏 */
 .sidebar {
-  background-color: #ffffff;
-  border-right: 1px solid #e4e7ed;
+  background-color: var(--it-bg-card);
+  border-right: 1px solid var(--it-border-light);
   transition: width 0.28s ease;
   overflow: hidden;
   display: flex;
@@ -377,7 +391,7 @@ body,
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border-bottom: 1px solid #f0f2f5;
+  border-bottom: 1px solid var(--it-border-lighter);
   padding: 0 16px;
 }
 
@@ -391,7 +405,7 @@ body,
 .logo-text {
   font-size: 18px;
   font-weight: 600;
-  color: #303133;
+  color: var(--it-text-primary);
   white-space: nowrap;
 }
 
@@ -409,7 +423,7 @@ body,
   line-height: 44px;
   margin: 4px 0;
   border-radius: 6px;
-  color: #606266;
+  color: var(--it-text-regular);
   font-size: 14px;
 }
 
@@ -425,21 +439,21 @@ body,
 /* 悬停效果 */
 .sidebar-menu .el-menu-item:hover,
 .sidebar-menu .el-sub-menu .el-sub-menu__title:hover {
-  background-color: #f5f7fa;
-  color: #409eff;
+  background-color: var(--it-bg-hover);
+  color: var(--it-color-primary);
 }
 
 /* 激活状态 */
 .sidebar-menu .el-menu-item.is-active {
-  background-color: #ecf5ff;
-  color: #409eff;
+  background-color: var(--it-color-primary-soft);
+  color: var(--it-color-primary);
   font-weight: 500;
-  border-left: 3px solid #409eff;
+  border-left: 3px solid var(--it-color-primary);
 }
 
 /* 折叠时激活状态 */
 .sidebar-menu:not(.el-menu--collapse) .el-menu-item.is-active {
-  border-left: 3px solid #409eff;
+  border-left: 3px solid var(--it-color-primary);
 }
 
 /* ============================================
@@ -503,11 +517,21 @@ body,
 
 /* 底部区域 */
 .sidebar-footer {
-  border-top: 1px solid #f0f2f5;
+  border-top: 1px solid var(--it-border-lighter);
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* 底部操作行：主题切换 + 折叠 */
+.footer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.footer-actions .collapse-btn {
+  flex: 1;
 }
 
 /* 折叠按钮 */
@@ -518,13 +542,13 @@ body,
   height: 32px;
   border-radius: 6px;
   cursor: pointer;
-  color: #909399;
+  color: var(--it-text-secondary);
   transition: all 0.2s ease;
 }
 
 .collapse-btn:hover {
-  background-color: #f5f7fa;
-  color: #409eff;
+  background-color: var(--it-bg-hover);
+  color: var(--it-color-primary);
 }
 
 .collapse-btn .el-icon {
@@ -543,11 +567,11 @@ body,
 }
 
 .user-card:hover {
-  background-color: #f5f7fa;
+  background-color: var(--it-bg-hover);
 }
 
 .login-card:hover {
-  background-color: #ecf5ff;
+  background-color: var(--it-color-primary-soft);
 }
 
 .user-info {
@@ -560,7 +584,7 @@ body,
   display: block;
   font-size: 13px;
   font-weight: 500;
-  color: #303133;
+  color: var(--it-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -569,14 +593,14 @@ body,
 .user-role {
   display: block;
   font-size: 12px;
-  color: #909399;
+  color: var(--it-text-secondary);
   margin-top: 2px;
 }
 
 /* 主内容区域 */
 .main-content {
   padding: 20px;
-  background-color: #f5f7fa;
+  background-color: var(--it-bg-page);
   overflow-y: auto;
 }
 

@@ -9,7 +9,7 @@
       <div v-for="stat in stats" :key="stat.label" class="it-stat-card">
         <div
           class="it-stat-icon"
-          :style="{ color: stat.color, backgroundColor: `color-mix(in srgb, ${stat.color} 12%, #fff)` }"
+          :style="{ color: stat.color, backgroundColor: `color-mix(in srgb, ${stat.color} 16%, var(--it-bg-card))` }"
         >
           <el-icon><component :is="stat.icon" /></el-icon>
         </div>
@@ -83,7 +83,8 @@ import cloudAccountApi from '../services/cloudAccountApi'
 import hostsApi from '../services/hostsApi'
 import groupApi from '../services/groupApi'
 import emailApi from '../services/emailApi'
-import { CHART_PALETTE } from '../utils/chartTheme'
+import { chartThemeColors } from '../utils/chartTheme'
+import { themeState } from '../utils/theme'
 
 use([CanvasRenderer, PieChart, TooltipComponent, LegendComponent])
 
@@ -122,21 +123,24 @@ const modules = [
   { label: '密码生成器', path: '/password-generator', icon: Lock, color: 'var(--it-color-info)' }
 ]
 
-const pieOption = computed(() => ({
-  color: CHART_PALETTE,
-  tooltip: { trigger: 'item' },
-  legend: { bottom: 0, icon: 'circle' },
-  series: [
-    {
-      type: 'pie',
-      radius: ['42%', '68%'],
-      center: ['50%', '44%'],
-      itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
-      label: { show: false },
-      data: providerData.value
-    }
-  ]
-}))
+const pieOption = computed(() => {
+  const tc = chartThemeColors(themeState.mode)
+  return {
+    color: tc.palette,
+    tooltip: { trigger: 'item' },
+    legend: { bottom: 0, icon: 'circle', textStyle: { color: tc.textColor } },
+    series: [
+      {
+        type: 'pie',
+        radius: ['42%', '68%'],
+        center: ['50%', '44%'],
+        itemStyle: { borderRadius: 6, borderColor: tc.pieBorder, borderWidth: 2 },
+        label: { show: false },
+        data: providerData.value
+      }
+    ]
+  }
+})
 
 // 拦截器交给组件的是 {code, message, data, trace_id} 外壳，载荷在 res.data。
 // 三个列表接口现已统一为 data.items + data.pagination{page, per_page, total, total_pages}

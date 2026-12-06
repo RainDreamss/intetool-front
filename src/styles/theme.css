@@ -23,6 +23,8 @@
   --it-bg-page: #f5f7fa;
   --it-bg-card: #ffffff;
   --it-bg-soft: #fafafa;
+  --it-bg-hover: #f5f7fa;
+  --it-color-primary-soft: #ecf5ff;
 
   /* 圆角 */
   --it-radius-sm: 4px;
@@ -66,6 +68,55 @@
   --el-border-color-light: var(--it-border-light);
   --el-border-color-lighter: var(--it-border-lighter);
   --el-fill-color-blank: var(--it-bg-card);
+  --el-bg-color: var(--it-bg-card);
+  --el-bg-color-page: var(--it-bg-page);
+  --el-bg-color-overlay: var(--it-bg-card);
+  --el-font-size-base: var(--it-font-body);
+  --el-border-radius-base: var(--it-radius-sm);
+}
+
+/* 暗色主题：第二套 token 取值。开关给 <html> 挂 dark class（与 element-plus 暗色约定一致）。
+   --el-* 同步清单在此重声明：与 element-plus 暗色变量同优先级，本文件后加载故取胜 */
+html.dark {
+  --it-color-primary: #409eff;
+  --it-color-success: #67c23a;
+  --it-color-warning: #e6a23c;
+  --it-color-danger: #f56c6c;
+  --it-color-info: #909399;
+
+  --it-text-primary: #e5eaf3;
+  --it-text-regular: #cfd3dc;
+  --it-text-secondary: #a3a6ad;
+  --it-text-placeholder: #8d9095;
+
+  --it-border-base: #4c4d4f;
+  --it-border-light: #414243;
+  --it-border-lighter: #363637;
+  --it-bg-page: #141414;
+  --it-bg-card: #1d1e1f;
+  --it-bg-soft: #262727;
+  --it-bg-hover: #262727;
+  --it-color-primary-soft: #18222c;
+
+  --it-shadow-card: 0 1px 4px rgb(0 0 0 / 40%);
+  --it-shadow-card-hover: 0 4px 12px rgb(0 0 0 / 50%);
+
+  --el-color-primary: var(--it-color-primary);
+  --el-color-success: var(--it-color-success);
+  --el-color-warning: var(--it-color-warning);
+  --el-color-danger: var(--it-color-danger);
+  --el-color-info: var(--it-color-info);
+  --el-text-color-primary: var(--it-text-primary);
+  --el-text-color-regular: var(--it-text-regular);
+  --el-text-color-secondary: var(--it-text-secondary);
+  --el-text-color-placeholder: var(--it-text-placeholder);
+  --el-border-color: var(--it-border-base);
+  --el-border-color-light: var(--it-border-light);
+  --el-border-color-lighter: var(--it-border-lighter);
+  --el-fill-color-blank: var(--it-bg-card);
+  --el-bg-color: var(--it-bg-card);
+  --el-bg-color-page: var(--it-bg-page);
+  --el-bg-color-overlay: var(--it-bg-card);
   --el-font-size-base: var(--it-font-body);
   --el-border-radius-base: var(--it-radius-sm);
 }
