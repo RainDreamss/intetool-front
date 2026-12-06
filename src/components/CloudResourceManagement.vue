@@ -71,6 +71,7 @@
           :provider="provider"
           :can-operate-provider="canOperateProvider"
           :selected-resource-ids="selectedResourceIds"
+          :active="activeTab === 'scan'"
           @goto-tab="(name) => (activeTab = name)"
         />
       </el-tab-pane>

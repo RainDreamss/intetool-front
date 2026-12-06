@@ -421,7 +421,10 @@ const props = defineProps({
   provider: { type: String, default: '' },
   canOperateProvider: { type: Boolean, default: false },
   // 资产清单 Tab 的跨 Tab 勾选（父组件持有，切账号时由父组件清空）
-  selectedResourceIds: { type: Array, default: () => [] }
+  selectedResourceIds: { type: Array, default: () => [] },
+  // 本 Tab 是否处于激活态：Tab 面板常驻（lazy 挂载后不销毁），
+  // 激活时轻量重载前置状态与 profile 列表，避免在别处新建/同步后这里显示陈旧数据
+  active: { type: Boolean, default: false }
 })
 const emit = defineEmits(['goto-tab'])
 
@@ -784,6 +787,14 @@ const loadAll = async () => {
   loadProfiles()
   initViewScan()
 }
+
+watch(() => props.active, (val) => {
+  if (val && props.account) {
+    loadSummary()
+    loadRulePrereq()
+    loadProfiles()
+  }
+})
 
 watch(() => props.account, (val, old) => {
   if (val === old) return
