@@ -1,17 +1,11 @@
 <template>
-  <div class="public-ip-container">
-    <el-card class="box-card">
-      <!-- 页面标题已由导航栏承载，注释卡片头部
+  <div class="it-page">
+    <el-card>
       <template #header>
-        <div class="card-header">
-          <span>公网IP实例查询</span>
-        </div>
+        <span class="it-card-title">公网IP查询</span>
       </template>
-      -->
-      <div class="card-content">
-        <!-- 查询表单 -->
-        <el-card class="search-card" shadow="hover">
-          <el-form :model="queryForm" label-position="top">
+      <!-- 查询表单 -->
+      <el-form :model="queryForm" label-position="top" class="query-form">
             <!-- 查询模式切换 -->
             <el-row :gutter="20" class="mode-row">
               <el-col :span="24">
@@ -170,10 +164,9 @@
                 </el-col>
               </el-row>
             </template>
-          </el-form>
-        </el-card>
+      </el-form>
 
-        <!-- 查询结果 -->
+      <!-- 查询结果 -->
         <div v-if="tableData.length > 0" class="result-section">
           <div class="result-header">
             <span>查询结果 ({{ tableData.length }} 条)</span>
@@ -437,8 +430,7 @@
           </el-table>
         </div>
 
-        <el-empty v-if="hasQueried && tableData.length === 0" description="未查询到数据" />
-      </div>
+      <el-empty v-if="hasQueried && tableData.length === 0" description="未查询到数据" />
     </el-card>
   </div>
 </template>
@@ -824,35 +816,9 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.public-ip-container {
-  padding: 8px;
-  min-height: calc(100vh - 40px);
-}
-
-.box-card {
-  width: 100%;
-  min-height: calc(100vh - 40px);
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 16px;
-  font-weight: bold;
-}
-
-.card-content {
-  padding: 20px 0;
-}
-
-.search-card {
-  margin-bottom: 20px;
-}
-
 .mode-row {
   padding-bottom: 15px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--it-border-lighter);
   margin-bottom: 15px;
 }
 
@@ -863,12 +829,12 @@ onBeforeUnmount(() => {
 
 .input-hint {
   margin-top: 5px;
-  font-size: 12px;
-  color: #909399;
+  font-size: var(--it-font-caption);
+  color: var(--it-text-secondary);
 }
 
 .error-hint {
-  color: #f56c6c;
+  color: var(--it-color-danger);
   margin-left: 10px;
 }
 
@@ -906,7 +872,7 @@ onBeforeUnmount(() => {
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell) {
-  border-right: 1px solid #ebeef5 !important;
+  border-right: 1px solid var(--it-border-lighter) !important;
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell:last-child) {
@@ -925,14 +891,14 @@ onBeforeUnmount(() => {
 
 .copy-icon {
   font-size: 14px;
-  color: #909399;
+  color: var(--it-text-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
   display: inline-block !important;
 }
 
 .copy-icon:hover {
-  color: #409eff;
+  color: var(--it-color-primary);
   transform: scale(1.2);
 }
 
@@ -970,7 +936,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #909399;
+  color: var(--it-text-secondary);
   font-size: 12px;
 }
 
@@ -1002,7 +968,7 @@ onBeforeUnmount(() => {
 }
 
 .tooltip-label {
-  color: #c0c4cc;
+  color: var(--it-text-placeholder);
   white-space: nowrap;
 }
 
@@ -1012,12 +978,12 @@ onBeforeUnmount(() => {
 }
 
 .tooltip-copy {
-  color: #409eff;
+  color: var(--it-color-primary);
   font-size: 14px;
   margin-left: 4px;
 }
 
 .tooltip-copy:hover {
-  color: #66b1ff;
+  color: var(--it-color-primary);
 }
 </style>

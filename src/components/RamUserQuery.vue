@@ -1,17 +1,10 @@
 <template>
-  <div class="ram-user-query-container">
-    <el-card class="box-card">
-      <!-- 页面标题已由导航栏承载，注释卡片头部
+  <div class="it-page">
+    <el-card>
       <template #header>
-        <div class="card-header">
-          <span>子用户查询</span>
-        </div>
+        <span class="it-card-title">查询条件</span>
       </template>
-      -->
-
-      <div class="card-content">
-        <el-card class="search-card" shadow="hover">
-          <el-form :model="queryForm" label-position="top">
+      <el-form :model="queryForm" label-position="top" class="query-form">
             <!-- 选择模式 -->
             <el-row :gutter="20">
               <el-col :span="24">
@@ -107,30 +100,27 @@
               </el-col>
             </el-row>
 
-            <el-row :gutter="20">
-              <el-col :span="24" style="text-align: center;">
-                <el-form-item>
-                  <el-button 
-                    type="primary" 
-                    @click="handleQuery"
-                    :loading="loading"
-                    :disabled="queryForm.selectedAccounts.length === 0 || isUserNamesExceeded"
-                    :title="isUserNamesExceeded ? '用户名数量超过最大限制（15个）' : ''"
-                  >
-                    {{ loading ? '查询中...' : '查询' }}
-                  </el-button>
-                  <el-button @click="handleClear">清空</el-button>
-                </el-form-item>
-              </el-col>
-            </el-row>
-          </el-form>
-        </el-card>
+        <div class="form-actions">
+          <el-button
+            type="primary"
+            @click="handleQuery"
+            :loading="loading"
+            :disabled="queryForm.selectedAccounts.length === 0 || isUserNamesExceeded"
+            :title="isUserNamesExceeded ? '用户名数量超过最大限制（15个）' : ''"
+          >
+            {{ loading ? '查询中...' : '查询' }}
+          </el-button>
+          <el-button @click="handleClear">清空</el-button>
+        </div>
+      </el-form>
+    </el-card>
 
-        <!-- 查询结果 -->
-        <div v-if="queryResults.length > 0" class="result-section">
-          <div class="result-header">
-            <span>查询结果概览</span>
-            <div class="header-buttons">
+    <!-- 查询结果 -->
+    <el-card v-if="queryResults.length > 0">
+      <template #header>
+        <div class="result-header">
+          <span class="it-card-title">查询结果概览</span>
+          <div class="header-buttons">
               <el-button type="primary" size="small" @click="expandAll">
                 <el-icon><Expand /></el-icon>
                 展开全部
@@ -143,10 +133,11 @@
                 <el-icon><Download /></el-icon>
                 导出Excel
               </el-button>
-            </div>
           </div>
+        </div>
+      </template>
 
-          <!-- 概览表格 -->
+      <!-- 概览表格 -->
           <el-table 
             ref="overviewTableRef"
             :data="queryResults" 
@@ -415,11 +406,9 @@
               </template>
             </el-table-column>
           </el-table>
-        </div>
-
-        <el-empty v-if="hasQueried && queryResults.length === 0" description="未查询到数据" />
-      </div>
     </el-card>
+
+    <el-empty v-if="hasQueried && queryResults.length === 0" description="未查询到数据" />
   </div>
 </template>
 
@@ -749,59 +738,34 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.ram-user-query-container {
-  padding: 8px;
-  min-height: calc(100vh - 40px);
-}
-
-.box-card {
-  width: 100%;
-  min-height: calc(100vh - 40px);
-}
-
-.card-header {
+/* 按钮行：紧跟表单字段，间距走 token */
+.form-actions {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 18px;
-  font-weight: bold;
-}
-
-.card-content {
-  padding: 10px;
-}
-
-.search-card {
-  margin-bottom: 20px;
+  gap: var(--it-space-md);
+  margin-top: var(--it-space-lg);
 }
 
 .input-tip {
-  font-size: 12px;
-  color: #909399;
-  margin-top: 8px;
+  font-size: var(--it-font-caption);
+  color: var(--it-text-secondary);
+  margin-top: var(--it-space-sm);
 }
 
 .input-tip.error {
-  color: #f56c6c;
+  color: var(--it-color-danger);
   font-weight: bold;
 }
 
 .error-text {
-  color: #f56c6c;
+  color: var(--it-color-danger);
   font-weight: bold;
-}
-
-.result-section {
-  margin-top: 20px;
 }
 
 .result-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
-  font-size: 16px;
-  font-weight: 500;
+  width: 100%;
 }
 
 .header-buttons {
@@ -812,7 +776,7 @@ onMounted(() => {
 .account-result {
   margin-bottom: 30px;
   padding: 20px;
-  background-color: #f9fafc;
+  background-color: var(--it-bg-soft);
   border-radius: 4px;
 }
 
@@ -840,7 +804,7 @@ onMounted(() => {
 
 .copy-icon {
   font-size: 14px;
-  color: #909399;
+  color: var(--it-text-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
   display: inline-block !important;
@@ -881,15 +845,9 @@ onMounted(() => {
 }
 
 .copy-icon:hover {
-  color: #409eff;
+  color: var(--it-color-primary);
   transform: scale(1.2);
 }
-/* 概览表格样式 */
-.overview-table {
-  background-color: #fff;
-  border-radius: 4px;
-}
-
 .expanded-content {
   padding: 0 20px 20px 20px;
 }
@@ -923,7 +881,7 @@ onMounted(() => {
 }
 
 :deep(.detail-table.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell) {
-  border-right: 1px solid #ebeef5 !important;
+  border-right: 1px solid var(--it-border-lighter) !important;
 }
 
 :deep(.detail-table.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell:last-child) {
