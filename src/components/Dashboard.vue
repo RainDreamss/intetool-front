@@ -6,7 +6,14 @@
     </header>
 
     <section v-loading="loading" class="it-stat-row">
-      <div v-for="stat in stats" :key="stat.label" class="it-stat-card">
+      <!-- 带 path 的卡片可点击跳转（云资源两张卡跳对应 Tab） -->
+      <div
+        v-for="stat in stats"
+        :key="stat.label"
+        class="it-stat-card"
+        :class="{ 'stat-clickable': !!stat.path }"
+        @click="stat.path && router.push(stat.path)"
+      >
         <div
           class="it-stat-icon"
           :style="{ color: stat.color, backgroundColor: `color-mix(in srgb, ${stat.color} 16%, var(--it-bg-card))` }"
@@ -75,11 +82,15 @@ import {
   Search,
   EditPen,
   Iphone,
-  Lock
+  Lock,
+  Box,
+  Bell
 } from '@element-plus/icons-vue'
 
 import { useUserStore } from '../stores/userStore'
 import cloudAccountApi from '../services/cloudAccountApi'
+import cloudResourceApi from '../services/cloudResourceApi'
+import alarmScanApi from '../services/alarmScanApi'
 import hostsApi from '../services/hostsApi'
 import groupApi from '../services/groupApi'
 import emailApi from '../services/emailApi'
@@ -98,6 +109,9 @@ const hostTotal = ref(null)
 const groupTotal = ref(null)
 const mailboxTotal = ref(null)
 const providerData = ref([])
+// 云资源两张首排卡：全账号活跃资产汇总、最近一次扫描的未配规则数
+const cloudAssetTotal = ref(null)
+const lastScanUncovered = ref(null)
 
 // 厂商代码到展示名的映射；未收录的厂商原样展示代码
 const PROVIDER_NAMES = {
@@ -107,7 +121,11 @@ const PROVIDER_NAMES = {
   tencentcloud: '腾讯云'
 }
 
+// 云资源两张卡置首排最前（2026-12-07 用户议定：仪表盘首排优先展示云资源）；
+// path 存在时卡片可点击，未配规则卡直达扫描检查 Tab
 const stats = computed(() => [
+  { label: '云活跃资产', value: cloudAssetTotal.value, icon: Box, color: 'var(--it-color-primary)', path: '/cloud-resources' },
+  { label: '最近扫描未配规则', value: lastScanUncovered.value, icon: Bell, color: 'var(--it-color-danger)', path: '/cloud-resources?tab=scan' },
   { label: '云账号', value: accountTotal.value, icon: CreditCard, color: 'var(--it-color-primary)' },
   { label: '远程主机', value: hostTotal.value, icon: Monitor, color: 'var(--it-color-success)' },
   { label: '运维组', value: groupTotal.value, icon: User, color: 'var(--it-color-warning)' },
@@ -115,6 +133,7 @@ const stats = computed(() => [
 ])
 
 const modules = [
+  { label: '云资源管理', path: '/cloud-resources', icon: Box, color: 'var(--it-color-primary)' },
   { label: '共享带宽', path: '/shared-bandwidth', icon: Connection, color: 'var(--it-color-primary)' },
   { label: '邮件监控', path: '/email-monitor', icon: Message, color: 'var(--it-color-danger)' },
   { label: 'OP查询', path: '/op-query', icon: Search, color: 'var(--it-color-info)' },
@@ -174,12 +193,35 @@ const loadAccounts = async () => {
     name: PROVIDER_NAMES[code] || code,
     value
   }))
+  return list
+}
+
+// 活跃资产是 per 账号的 summary 聚合：账号数少，逐账号并行拉取，单账号失败计 0 不影响其他格
+const loadCloudAssetCount = async (accounts) => {
+  const summaries = await Promise.allSettled(
+    accounts.map(item => cloudResourceApi.getSummary({ account: item.en_name }))
+  )
+  cloudAssetTotal.value = summaries.reduce(
+    (sum, r) => sum + (r.status === 'fulfilled' ? (r.value?.data?.active_count ?? 0) : 0),
+    0
+  )
+}
+
+// 全局最近一次扫描（不限账号，历史按时间倒序）；无扫描记录时保持 null 显示「—」
+const loadLastScan = async () => {
+  const res = await alarmScanApi.getScans({ page: 1, per_page: 1 })
+  const latest = res?.data?.items?.[0]
+  lastScanUncovered.value = latest?.stats?.uncovered ?? null
 }
 
 onMounted(async () => {
-  // 四个统计互相独立，任一失败只影响自己那格（错误提示由拦截器统一出口）
+  // 各统计互相独立，任一失败只影响自己那格（错误提示由拦截器统一出口）
   const results = await Promise.allSettled([
-    loadAccounts(),
+    (async () => {
+      const accounts = await loadAccounts()
+      await loadCloudAssetCount(accounts)
+    })(),
+    loadLastScan(),
     loadHostCount(),
     loadGroupCount(),
     loadMailboxCount()
@@ -192,6 +234,15 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.stat-clickable {
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+}
+
+.stat-clickable:hover {
+  box-shadow: var(--it-shadow-card-hover);
+}
+
 .dashboard-chart {
   width: 100%;
   height: 260px;

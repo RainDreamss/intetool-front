@@ -186,7 +186,7 @@
 | GET | `/resources/syncs` | ✅ 🔑 | `getSyncs` | ResourceInventory.vue |
 | GET | `/resources/syncs/{syncId}` | ✅ 🔑 | `getSync` | ResourceInventory.vue（轮询端点） |
 | POST | `/resources/syncs/{syncId}/cancel` | ✅ 🔑 admin/oper | `cancelSync` | ResourceInventory.vue |
-| GET | `/resources/summary` | ✅ 🔑 | `getSummary` | ResourceInventory.vue、ScanCenter.vue |
+| GET | `/resources/summary` | ✅ 🔑 | `getSummary` | ResourceInventory.vue、ScanCenter.vue、Dashboard.vue（首排卡片聚合） |
 | GET | `/resources` | ✅ 🔑 | `getResources` | ResourceInventory.vue |
 
 任务模型：发起返回 202 + 任务行，前端用 `utils/taskPoll.js` 的 `createTaskPoller` 轮询详情端点至终态（success/partial/failed）；failed 不得渲染成「0 个资源」的空清单。分页外壳同通用约定（`data.items` + `data.pagination`），per_page ≤ 100。
@@ -212,7 +212,7 @@
 | 方法 | URL | 后端 | service 方法 | 调用方 |
 |---|---|---|---|---|
 | POST | `/scans` | ✅ 🔑 admin/oper | `createScan` | cloud-resource/ScanCenter.vue |
-| GET | `/scans` | ✅ 🔑 | `getScans` | ScanCenter.vue |
+| GET | `/scans` | ✅ 🔑 | `getScans` | ScanCenter.vue、Dashboard.vue（首排「最近扫描未配规则」卡） |
 | GET | `/scans/{scanId}` | ✅ 🔑 | `getScan` | ScanCenter.vue（轮询/历史查看） |
 | POST | `/scans/{scanId}/cancel` | ✅ 🔑 admin/oper | `cancelScan` | ScanCenter.vue |
 | GET | `/scans/{scanId}/findings` | ✅ 🔑 | `getFindings` | ScanCenter.vue |

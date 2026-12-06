@@ -84,6 +84,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute } from 'vue-router'
 import { Box, Bell, Aim, Setting } from '@element-plus/icons-vue'
 import cloudAccountApi from '../services/cloudAccountApi'
 import { useUserStore } from '../stores/userStore'
@@ -93,6 +94,7 @@ import ScanCenter from './cloud-resource/ScanCenter.vue'
 import ScanConfig from './cloud-resource/ScanConfig.vue'
 
 const userStore = useUserStore()
+const route = useRoute()
 const isAdmin = computed(() => userStore.isAdmin)
 
 // 后端当前仅支持阿里云的同步与扫描（交付节奏见后端 docs/cloud_resource_api.md 头部说明；
@@ -154,6 +156,12 @@ const handleLoginSuccess = () => {
 
 onMounted(() => {
   window.addEventListener('login-success', handleLoginSuccess)
+  // 支持 ?tab= 深链（仪表盘「最近扫描未配规则」卡直达扫描检查 Tab）
+  const tab = String(route.query.tab || '')
+  const allowed = ['inventory', 'rules', 'scan', 'config']
+  if (allowed.includes(tab) && (tab !== 'config' || isAdmin.value)) {
+    activeTab.value = tab
+  }
   fetchAccounts()
 })
 
