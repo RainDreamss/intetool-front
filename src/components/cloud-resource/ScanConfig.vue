@@ -3,8 +3,15 @@
     <!-- 内层页签：扫描 Profile（过滤配置） / Namespace↔资源类型映射。默认线条型，不再套 border-card -->
     <el-tabs v-model="innerTab">
       <!-- ================= 页签一：扫描 Profile ================= -->
-      <el-tab-pane label="扫描 Profile" name="profiles" lazy>
+      <el-tab-pane label="扫描过滤配置" name="profiles" lazy>
         <div class="tab-body">
+          <!-- 面向不看代码的使用者：先讲清这个配置是什么、不选时会怎样 -->
+          <el-alert type="info" :closable="false" show-icon>
+            <template #title>什么是扫描过滤配置</template>
+            <template #default>
+              过滤配置决定「哪些资源参与扫描」：可按类型黑/白名单、地域、标签子串、云原生状态、资源 ID、名称前缀等排除干扰项（如弹性伸缩产生的临时资源）。发起扫描时若不手选配置，系统按「本账号的配置 → 本云默认配置 → 不过滤」顺序自动套用。
+            </template>
+          </el-alert>
           <div class="filter-bar">
             <el-select
               v-model="profileFilters.provider"
@@ -38,7 +45,7 @@
               />
             </el-select>
             <div class="filter-actions">
-              <el-button type="primary" :icon="Plus" @click="openCreateProfile">新建 Profile</el-button>
+              <el-button type="primary" :icon="Plus" @click="openCreateProfile">新建过滤配置</el-button>
             </div>
           </div>
 
@@ -53,9 +60,9 @@
               <template #default="{ row }">
                 <div v-if="row.account_en_name" class="account-cell">
                   <span>{{ row.account_en_name }}</span>
-                  <el-tag size="small" effect="plain">账号级</el-tag>
+                  <el-tag size="small" effect="plain">账号专用</el-tag>
                 </div>
-                <el-tag v-else size="small" type="warning" effect="plain">云级默认</el-tag>
+                <el-tag v-else size="small" type="warning" effect="plain">全云默认</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="状态" width="90">
@@ -75,7 +82,7 @@
                 </el-button>
                 <el-popconfirm
                   width="220"
-                  :title="`确定删除 Profile「${row.name}」？`"
+                  :title="`确定删除过滤配置「${row.name}」？`"
                   confirm-button-text="删除"
                   cancel-button-text="取消"
                   @confirm="handleDeleteProfile(row)"
@@ -87,7 +94,7 @@
               </template>
             </el-table-column>
             <template #empty>
-              <el-empty :image-size="72" description="暂无扫描 Profile" />
+              <el-empty :image-size="72" description="暂无扫描过滤配置" />
             </template>
           </el-table>
 
@@ -104,10 +111,13 @@
       </el-tab-pane>
 
       <!-- ================= 页签二：Namespace 映射 ================= -->
-      <el-tab-pane label="Namespace 映射" name="ns-map" lazy>
+      <el-tab-pane label="监控命名空间映射" name="ns-map" lazy>
         <div class="tab-body">
-          <el-alert type="info" :closable="false" show-icon title="映射宁缺勿错">
-            <template #default>缺失只会多报未覆盖（可事后补充重扫），错误映射会导致漏报。pattern 为 SQL LIKE 通配：% 匹配任意串、_ 匹配单字符。</template>
+          <el-alert type="info" :closable="false" show-icon>
+            <template #title>什么是监控命名空间映射</template>
+            <template #default>
+              云监控规则按「产品命名空间」归类（如阿里云 ECS 为 acs_ecs_dashboard）。映射表告诉扫描：每个命名空间的全量/分组规则能覆盖哪些资源类型，是判定「资源已被全局规则覆盖」的依据。缺失只会多报未覆盖（可事后补充重扫），错误映射会导致漏报，宁缺勿错。pattern 为 SQL LIKE 通配：% 匹配任意串、_ 匹配单字符。
+            </template>
           </el-alert>
 
           <div class="filter-bar">
@@ -165,7 +175,7 @@
               </template>
             </el-table-column>
             <template #empty>
-              <el-empty :image-size="72" description="暂无 Namespace 映射" />
+              <el-empty :image-size="72" description="暂无命名空间映射" />
             </template>
           </el-table>
         </div>
@@ -175,7 +185,7 @@
     <!-- 新建/编辑扫描 Profile -->
     <el-dialog
       v-model="profileDialogVisible"
-      :title="profileDialogMode === 'create' ? '新建扫描 Profile' : '编辑扫描 Profile'"
+      :title="profileDialogMode === 'create' ? '新建扫描过滤配置' : '编辑扫描过滤配置'"
       width="680px"
       :close-on-click-modal="false"
     >
@@ -263,7 +273,7 @@
     <!-- 新增/编辑 Namespace 映射 -->
     <el-dialog
       v-model="nsDialogVisible"
-      :title="nsDialogMode === 'create' ? '新增 Namespace 映射' : '编辑 Namespace 映射'"
+      :title="nsDialogMode === 'create' ? '新增监控命名空间映射' : '编辑监控命名空间映射'"
       width="560px"
       :close-on-click-modal="false"
     >

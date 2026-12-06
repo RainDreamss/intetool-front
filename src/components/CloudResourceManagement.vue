@@ -1,17 +1,13 @@
 <template>
   <div class="it-page">
+    <!-- 账号选择器放页头右侧：全模块共享的上下文，不单独占一张卡（原卡片两行浪费纵向空间） -->
     <div class="it-page-header">
       <div>
         <h2 class="it-page-title">云资源管理</h2>
         <p class="it-page-subtitle">云资产清单 · 告警规则同步 · 云监控覆盖扫描</p>
       </div>
-    </div>
-
-    <el-card>
-      <template #header>
-        <span class="it-card-title">云账号</span>
-      </template>
-      <div class="account-bar">
+      <div class="header-account">
+        <span class="header-account-label">云账号</span>
         <el-select
           v-model="account"
           placeholder="请选择云账号"
@@ -31,13 +27,13 @@
           </el-option>
         </el-select>
         <span v-if="account && !canOperateProvider" class="account-hint">
-          当前仅阿里云支持资产刷新 / 规则同步 / 覆盖扫描，该厂商即将支持（查询不受影响）
+          仅阿里云支持刷新 / 同步 / 扫描，其他厂商即将支持（查询不受影响）
         </span>
         <span v-else-if="!accountsLoading && !accounts.length" class="account-hint">
           暂无云账号；管理员可经右上角头像下拉「云账号管理」添加
         </span>
       </div>
-    </el-card>
+    </div>
 
     <!-- Tab 懒渲染 + 常驻（element-plus lazy）：任务轮询与资产勾选状态在切换 Tab 后仍需保留 -->
     <el-tabs v-model="activeTab" type="border-card" class="module-tabs">
@@ -167,15 +163,28 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.account-bar {
+/* 页头全局类是「标题 + 说明」左对齐布局，这里覆盖为两端对齐以承载右侧账号选择器 */
+.it-page-header {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.header-account {
   display: flex;
   align-items: center;
   gap: var(--it-space-md);
   flex-wrap: wrap;
 }
 
+.header-account-label {
+  font-size: var(--it-font-body);
+  font-weight: 500;
+  color: var(--it-text-regular);
+}
+
 .account-select {
-  width: 280px;
+  width: 240px;
 }
 
 .option-name {

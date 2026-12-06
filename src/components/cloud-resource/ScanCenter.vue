@@ -46,7 +46,7 @@
           <el-select
             v-model="profileId"
             clearable
-            placeholder="自动解析（账号级 → 云级默认 → 无过滤）"
+            placeholder="自动匹配过滤配置"
             class="profile-select"
           >
             <el-option
@@ -58,12 +58,12 @@
             >
               <span class="option-name">{{ p.name }}</span>
               <el-tag size="small" effect="plain" :type="p.account_en_name ? 'info' : 'warning'">
-                {{ p.account_en_name ? `账号级 · ${p.account_en_name}` : '云级默认' }}
+                {{ p.account_en_name ? `账号专用 · ${p.account_en_name}` : '全云默认' }}
               </el-tag>
               <el-tag v-if="!p.is_active" size="small" type="danger" effect="plain">已停用</el-tag>
             </el-option>
           </el-select>
-          <span class="form-hint">不选则由后端自动解析；他账号的账号级配置不可选</span>
+          <span class="form-hint">不选则按「本账号配置 → 本云默认 → 不过滤」自动匹配；其他账号的专用配置不可选</span>
         </el-form-item>
 
         <el-form-item label="扫描范围">
