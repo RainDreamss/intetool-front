@@ -91,8 +91,8 @@ const activeTab = ref('shield')
 }
 
 :deep(.el-card__header) {
-  background-color: #fafafa;
-  border-bottom: 1px solid #ebeef5;
+  background-color: var(--it-bg-soft);
+  border-bottom: 1px solid var(--it-border-lighter);
 }
 
 .monitor-tabs {
@@ -115,14 +115,14 @@ const activeTab = ref('shield')
 }
 
 :deep(.el-tabs--border-card) {
-  background: #fff;
+  background: var(--it-bg-card);
   border: none;
   box-sizing: border-box;
 }
 
 :deep(.el-tabs--border-card > .el-tabs__header) {
-  background: #fafafa;
-  border-bottom: 1px solid #ebeef5;
+  background: var(--it-bg-soft);
+  border-bottom: 1px solid var(--it-border-lighter);
   margin: 0;
 }
 
@@ -131,7 +131,7 @@ const activeTab = ref('shield')
 }
 
 :deep(.el-tabs--border-card > .el-tabs__header .el-tabs__item) {
-  color: #606266;
+  color: var(--it-text-regular);
   font-weight: 500;
   padding: 0 24px;
   height: 48px;
@@ -141,22 +141,22 @@ const activeTab = ref('shield')
 }
 
 :deep(.el-tabs--border-card > .el-tabs__header .el-tabs__item:hover) {
-  color: #409EFF;
+  color: var(--it-color-primary);
   background: rgba(64, 158, 255, 0.05);
 }
 
 :deep(.el-tabs--border-card > .el-tabs__header .el-tabs__item.is-active) {
-  color: #409EFF;
-  background: #fff;
+  color: var(--it-color-primary);
+  background: var(--it-bg-card);
   font-weight: 600;
-  border-bottom: 2px solid #409EFF;
+  border-bottom: 2px solid var(--it-color-primary);
   box-shadow: 0 -2px 8px rgba(64, 158, 255, 0.1);
 }
 
 :deep(.el-tabs--border-card > .el-tabs__content) {
   padding: 0;
   box-sizing: border-box;
-  background: #fff;
+  background: var(--it-bg-card);
 }
 
 @media (max-width: 768px) {

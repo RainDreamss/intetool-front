@@ -1402,8 +1402,8 @@ const exportToExcel = () => {
         margin-top: 2px;
         border-radius: 8px;
         overflow: hidden;
-        border: 1px solid #ebeef5;
-        background: #ffffff;
+        border: 1px solid var(--it-border-lighter);
+        background: var(--it-bg-card);
         transition: all 0.3s ease;
         padding: 8px;
       }
@@ -1458,7 +1458,7 @@ const exportToExcel = () => {
 
       /* 时间项：信息提示图标（与项目其他页面风格一致） */
       .info-icon {
-        color: #409EFF;
+        color: var(--it-color-primary);
         font-size: 14px;
         margin-left: 8px;
         cursor: pointer;
@@ -1493,13 +1493,13 @@ const exportToExcel = () => {
 
       .package-option-id {
         font-size: 14px;
-        color: #303133;
+        color: var(--it-text-primary);
         font-weight: 500;
       }
 
       .package-option-info {
         font-size: 12px;
-        color: #909399;
+        color: var(--it-text-secondary);
         word-break: break-all;
       }
       
@@ -1517,7 +1517,7 @@ const exportToExcel = () => {
         font-size: 12px;
         font-weight: 500;
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
+        background: linear-gradient(135deg, var(--it-color-primary) 0%, #40a9ff 100%);
         border: 1px solid transparent;
         display: flex;
         align-items: center;
@@ -1563,7 +1563,7 @@ const exportToExcel = () => {
       }
       
       .submit-button:disabled:hover {
-        background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
+        background: linear-gradient(135deg, var(--it-color-primary) 0%, #40a9ff 100%);
         border-color: transparent;
       }
       
@@ -1575,7 +1575,7 @@ const exportToExcel = () => {
       :deep(.el-form-item__label) {
         font-size: 12px;
         font-weight: 500;
-        color: #303133;
+        color: var(--it-text-primary);
         margin-bottom: 4px;
         padding: 0;
         letter-spacing: 0.3px;
@@ -1592,9 +1592,9 @@ const exportToExcel = () => {
       :deep(.el-input__wrapper),
       :deep(.el-select__wrapper) {
         border-radius: 4px;
-        border: 1px solid #dcdfe6;
+        border: 1px solid var(--it-border-base);
         transition: all 0.3s ease;
-        background-color: #ffffff;
+        background-color: var(--it-bg-card);
         height: 32px !important;
       }
       
@@ -1612,22 +1612,22 @@ const exportToExcel = () => {
       
       :deep(.el-input__wrapper:hover),
       :deep(.el-select__wrapper:hover) {
-        border-color: #c0c4cc;
+        border-color: var(--it-text-placeholder);
         box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.1);
       }
       
       :deep(.el-input__wrapper.is-focus),
       :deep(.el-select__wrapper.is-focus) {
-        border-color: #1890ff;
+        border-color: var(--it-color-primary);
         box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
       }
       
       :deep(.el-select__caret) {
-        color: #909399;
+        color: var(--it-text-secondary);
       }
       
       :deep(.el-select:hover .el-select__caret) {
-        color: #1890ff;
+        color: var(--it-color-primary);
       }
       
       /* 日期选择器样式优化 */
@@ -1643,7 +1643,7 @@ const exportToExcel = () => {
       :deep(.el-select-dropdown) {
         border-radius: 8px;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        border: 1px solid #ebeef5;
+        border: 1px solid var(--it-border-lighter);
       }
       
       :deep(.el-select-dropdown__item) {
@@ -1652,11 +1652,11 @@ const exportToExcel = () => {
       }
       
       :deep(.el-select-dropdown__item:hover) {
-        background-color: #f5f7fa;
+        background-color: var(--it-bg-hover);
       }
       
       :deep(.el-select-dropdown__item.selected) {
-        color: #1890ff;
+        color: var(--it-color-primary);
         font-weight: 500;
       }
       
@@ -1802,40 +1802,40 @@ const exportToExcel = () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px;
-  background-color: #ffffff;
+  background-color: var(--it-bg-card);
   border-radius: 8px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
   transition: all 0.3s ease;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--it-border-lighter);
 }
 
 .summary-item:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  border-color: #e6f7ff;
+  border-color: var(--it-color-primary-soft);
 }
 
 .summary-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--it-text-regular);
   letter-spacing: 0.3px;
 }
 
 .summary-value {
   font-size: 16px;
   font-weight: bold;
-  color: #303133;
+  color: var(--it-text-primary);
 }
 
 /* 表格区域样式 */
 .table-section {
   margin-bottom: 16px;
   overflow-x: auto;
-  background-color: #ffffff;
+  background-color: var(--it-bg-card);
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--it-border-lighter);
 }
 
 /* 解释文本区域样式 */
@@ -1847,7 +1847,7 @@ const exportToExcel = () => {
   margin-top: 0;
   margin-bottom: 10px;
   font-size: 14px;
-  color: #1890ff;
+  color: var(--it-color-primary);
 }
 
 .explanation-text {
@@ -1855,7 +1855,7 @@ const exportToExcel = () => {
   line-height: 1.5;
   white-space: pre-wrap;
   margin: 0;
-  color: #606266;
+  color: var(--it-text-regular);
 }
 
 /* 响应式调整 */
@@ -1940,14 +1940,14 @@ const exportToExcel = () => {
 }
 
 .info-label {
-  color: #909399;
+  color: var(--it-text-secondary);
   font-size: 11px;
   min-width: 25px;
   font-weight: 500;
 }
 
 .info-value {
-  color: #303133;
+  color: var(--it-text-primary);
   font-size: 11px;
   word-break: break-all;
   flex: 1;
@@ -1955,14 +1955,14 @@ const exportToExcel = () => {
 
 .copy-icon {
   cursor: pointer;
-  color: #909399;
+  color: var(--it-text-secondary);
   font-size: 12px;
   flex-shrink: 0;
   transition: all 0.2s ease;
 }
 
 .copy-icon:hover {
-  color: #409EFF;
+  color: var(--it-color-primary);
   transform: scale(1.2);
 }
 
@@ -2052,7 +2052,7 @@ const exportToExcel = () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #909399;
+  color: var(--it-text-secondary);
   font-size: inherit;
 }
 
@@ -2083,7 +2083,7 @@ const exportToExcel = () => {
 }
 
 .tooltip-copy:hover {
-  color: #409EFF;
+  color: var(--it-color-primary);
 }
 
 .copy-btn {
@@ -2215,8 +2215,8 @@ const exportToExcel = () => {
 }
 
 :deep(.el-card__header) {
-  background-color: #fafafa;
-  border-bottom: 1px solid #ebeef5;
+  background-color: var(--it-bg-soft);
+  border-bottom: 1px solid var(--it-border-lighter);
   padding: 18px 20px;
 }
 
@@ -2246,7 +2246,7 @@ const exportToExcel = () => {
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell) {
-  border-right: 2px solid #ebeef5 !important;
+  border-right: 2px solid var(--it-border-lighter) !important;
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell:last-child) {

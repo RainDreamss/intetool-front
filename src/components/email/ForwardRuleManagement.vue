@@ -782,6 +782,6 @@ onBeforeUnmount(() => {
 
 .expand-input.expanded :deep(.el-textarea__inner) {
   box-shadow: 0 0 0 1px var(--el-color-primary) inset, 0 8px 24px rgba(0, 0, 0, 0.2);
-  background: #fff;
+  background: var(--it-bg-card);
 }
 </style>
