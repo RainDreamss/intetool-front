@@ -191,6 +191,8 @@
 
 任务模型：发起返回 202 + 任务行，前端用 `utils/taskPoll.js` 的 `createTaskPoller` 轮询详情端点至终态（success/partial/failed）；failed 不得渲染成「0 个资源」的空清单。分页外壳同通用约定（`data.items` + `data.pagination`），per_page ≤ 100。
 
+2026-12-07 后端 commit `7891522`（非破坏增量）：`GET /resources` 的 `resource_type` / `region` 支持多值 IN（重复同名参数或逗号分隔等价可混用，单字段 ≤100 值，超限 400 `Validation_Error` 带字段级定位；空串/纯逗号视为未筛选）；`GET /resources/summary` 新增与列表同语义的 4 个可选筛选参数，聚合全在服务端 SQL。口径：`active_count` / `gone_count` 为 type/region/keyword 筛选内按 status 的拆分、不受 status 参数影响；`by_type` / `by_region` 含 status 筛选（默认 active）；`latest_sync` 不受任何筛选影响。前端约定（ResourceInventory.vue）：筛选器候选项源用**不带筛选**的 summary（带筛选的 by_type/by_region 只含已选中项，做选项源会越选越少）；统计卡与图表用带筛选的 summary（图表跟筛选联动）；类型/地域筛选为多选，提交时逗号 join。gone 与 active 同表同结构仅 status 列不同，按 status=gone 筛选即可。
+
 ## 十、alarmRuleApi.js → 后端 alarm_rule 模块
 
 后端文档：`alarm_rule_api.md`。2026-12-06 新增。仅阿里云支持同步；规则数据 per 账号整替更新（每次成功同步覆盖旧数据）。

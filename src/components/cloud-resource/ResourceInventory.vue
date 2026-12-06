@@ -32,10 +32,10 @@
             </el-button>
           </template>
         </template>
-        <span v-else-if="summary?.latest_sync" class="latest-sync">
+        <span v-else-if="baseSummary?.latest_sync" class="latest-sync">
           上次同步
-          <TaskStatusTag :status="summary.latest_sync.status" />
-          {{ fmtTime(summary.latest_sync.finished_at) }}
+          <TaskStatusTag :status="baseSummary.latest_sync.status" />
+          {{ fmtTime(baseSummary.latest_sync.finished_at) }}
         </span>
       </div>
       <el-button :icon="Clock" @click="openHistory">同步历史</el-button>
@@ -55,27 +55,28 @@
 
     <!-- 概览：计数卡 + 类型/地域分布图 -->
     <div class="it-stat-row">
+      <!-- 统计卡与图表同源：带筛选的 summary（active/gone 不受 status 参数影响，见脚本注释） -->
       <div class="it-stat-card">
         <div>
-          <div class="it-stat-value">{{ summary?.active_count ?? '-' }}</div>
+          <div class="it-stat-value">{{ filteredSummary?.active_count ?? '-' }}</div>
           <div class="it-stat-label">活跃资产</div>
         </div>
       </div>
       <div class="it-stat-card">
         <div>
-          <div class="it-stat-value">{{ summary?.gone_count ?? '-' }}</div>
+          <div class="it-stat-value">{{ filteredSummary?.gone_count ?? '-' }}</div>
           <div class="it-stat-label">已消失资产</div>
         </div>
       </div>
       <div class="it-stat-card">
         <div>
-          <div class="it-stat-value">{{ typeOptions.length || '-' }}</div>
+          <div class="it-stat-value">{{ chartTypeRows.length || '-' }}</div>
           <div class="it-stat-label">资源类型数</div>
         </div>
       </div>
       <div class="it-stat-card">
         <div>
-          <div class="it-stat-value">{{ regionOptions.length || '-' }}</div>
+          <div class="it-stat-value">{{ chartRegionRows.length || '-' }}</div>
           <div class="it-stat-label">涉及地域数</div>
         </div>
       </div>
@@ -84,22 +85,39 @@
     <div class="it-panel-row">
       <div class="chart-box">
         <div class="chart-title">类型分布</div>
-        <v-chart v-if="typeOptions.length" :option="typePieOption" autoresize class="chart" />
+        <v-chart v-if="chartTypeRows.length" :option="typePieOption" autoresize class="chart" />
         <el-empty v-else :image-size="64" description="暂无概览数据" />
       </div>
       <div class="chart-box">
         <div class="chart-title">地域分布</div>
-        <v-chart v-if="regionOptions.length" :option="regionBarOption" autoresize class="chart" />
+        <v-chart v-if="chartRegionRows.length" :option="regionBarOption" autoresize class="chart" />
         <el-empty v-else :image-size="64" description="暂无概览数据" />
       </div>
     </div>
 
     <!-- 筛选 + 资产表 -->
     <div class="filter-bar">
-      <el-select v-model="filters.resource_type" placeholder="资源类型" clearable class="filter-type">
+      <!-- 多选（后端 7891522 起 IN 语义）；候选项源是无筛选 summary，不会越选越少 -->
+      <el-select
+        v-model="filters.resource_types"
+        multiple
+        collapse-tags
+        collapse-tags-tooltip
+        clearable
+        placeholder="资源类型"
+        class="filter-type"
+      >
         <el-option v-for="t in typeOptions" :key="t" :label="t" :value="t" />
       </el-select>
-      <el-select v-model="filters.region" placeholder="地域" clearable class="filter-region">
+      <el-select
+        v-model="filters.regions"
+        multiple
+        collapse-tags
+        collapse-tags-tooltip
+        clearable
+        placeholder="地域"
+        class="filter-region"
+      >
         <el-option v-for="r in regionOptions" :key="r" :label="r" :value="r" />
       </el-select>
       <el-select v-model="filters.status" class="filter-status">
@@ -284,28 +302,64 @@ const fmtTime = (v) => (v ? new Date(v).toLocaleString('zh-CN') : '-')
 const PHASE_LABELS = { counts: '拉取概览计数', details: '拉取资源明细' }
 const phaseLabel = (phase) => PHASE_LABELS[phase] || phase || ''
 
-// ---- 概览 ----
-const summary = ref(null)
-const typeOptions = computed(() => (summary.value?.by_type || []).map(g => g.group_name))
-const regionOptions = computed(() => (summary.value?.by_region || []).map(g => g.group_name))
+// ---- 概览（双 summary：候选项源与图表源分离，后端 commit 7891522 起的口径）----
+// baseSummary：不带任何筛选。筛选器候选项（类型/地域下拉选项）与 latest_sync 只能用它——
+// 带筛选的 by_type/by_region 只含已选中项，拿它当选项源会越选越少（后端文档第 7 节提醒）
+// filteredSummary：带当前筛选（含 status）。统计卡与图表的数据源，聚合全在服务端 SQL，
+// 万级资源不下明细；active_count/gone_count 不受 status 参数影响（选 gone 不会把活跃卡归零）
+const baseSummary = ref(null)
+const filteredSummary = ref(null)
+const typeOptions = computed(() => (baseSummary.value?.by_type || []).map(g => g.group_name))
+const regionOptions = computed(() => (baseSummary.value?.by_region || []).map(g => g.group_name))
 
-const loadSummary = async () => {
+// 筛选参数唯一出口：列表与带筛选 summary 共用；多值用逗号分隔（后端等价支持重复同名参数），
+// 类型/地域名不含逗号可安全 join；空数组/空串传 undefined = 未筛选
+const buildFilterParams = () => ({
+  resource_type: filters.resource_types.length ? filters.resource_types.join(',') : undefined,
+  region: filters.regions.length ? filters.regions.join(',') : undefined,
+  keyword: filters.keyword.trim() || undefined,
+  status: filters.status
+})
+
+const loadBaseSummary = async () => {
   if (!props.account) return
   try {
     const res = await cloudResourceApi.getSummary({ account: props.account })
-    summary.value = res.data
+    baseSummary.value = res.data
   } catch (error) {
     console.error('加载资产概览失败:', error)
-    summary.value = null
+    baseSummary.value = null
+  }
+}
+
+const loadFilteredSummary = async () => {
+  if (!props.account) return
+  try {
+    const res = await cloudResourceApi.getSummary({
+      account: props.account,
+      ...buildFilterParams()
+    })
+    filteredSummary.value = res.data
+  } catch (error) {
+    console.error('加载筛选后资产概览失败:', error)
+    filteredSummary.value = null
   }
 }
 
 // ---- 图表（主题联动：themeState.mode 变化时 computed 自动重算）----
 const tc = computed(() => chartThemeColors(themeState.mode))
 
+// 图表数据源 = 带筛选的 summary（筛选联动）；候选项源另走 baseSummary
+const chartTypeRows = computed(() =>
+  (filteredSummary.value?.by_type || []).map(g => ({ name: g.group_name, value: g.count }))
+)
+const chartRegionRows = computed(() =>
+  (filteredSummary.value?.by_region || []).map(g => ({ name: g.group_name, value: g.count }))
+)
+
 // 类型可达数十种，饼图取前 9 + 其他，完整名称靠 tooltip
 const typePieOption = computed(() => {
-  const data = (summary.value?.by_type || []).map(g => ({ name: g.group_name, value: g.count }))
+  const data = chartTypeRows.value
   const top = data.slice(0, 9)
   const rest = data.slice(9)
   if (rest.length) {
@@ -334,7 +388,7 @@ const typePieOption = computed(() => {
 
 const regionBarOption = computed(() => {
   // 横向柱图 y 轴自下而上，升序排列让数量最多的地域显示在顶部
-  const rows = [...(summary.value?.by_region || [])].sort((a, b) => a.count - b.count)
+  const rows = [...chartRegionRows.value].sort((a, b) => a.count - b.count)
   return {
     color: tc.value.palette,
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
@@ -367,8 +421,8 @@ const page = ref(1)
 const perPage = ref(20)
 const total = ref(0)
 const filters = reactive({
-  resource_type: '',
-  region: '',
+  resource_types: [], // 多选，提交时逗号 join（后端 IN 语义，单字段上限 100 值）
+  regions: [],
   keyword: '',
   status: 'active' // gone 是「云上已消失」的软删资产，默认隐藏（后端默认同为 active）
 })
@@ -379,10 +433,7 @@ const loadResources = async () => {
   try {
     const res = await cloudResourceApi.getResources({
       account: props.account,
-      resource_type: filters.resource_type || undefined,
-      region: filters.region || undefined,
-      keyword: filters.keyword.trim() || undefined,
-      status: filters.status,
+      ...buildFilterParams(),
       page: page.value,
       per_page: perPage.value
     })
@@ -397,18 +448,21 @@ const loadResources = async () => {
   }
 }
 
-const handleSearch = () => {
+// 筛选变化：列表与带筛选 summary 一起重载（图表跟筛选联动）
+const reloadWithFilters = () => {
   page.value = 1
+  loadFilteredSummary()
   loadResources()
 }
 
+const handleSearch = reloadWithFilters
+
 const handleReset = () => {
-  filters.resource_type = ''
-  filters.region = ''
+  filters.resource_types = []
+  filters.regions = []
   filters.keyword = ''
   filters.status = 'active'
-  page.value = 1
-  loadResources()
+  reloadWithFilters()
 }
 
 const handleSizeChange = () => {
@@ -417,8 +471,8 @@ const handleSizeChange = () => {
 }
 
 const emptyText = computed(() => {
-  if (!summary.value) return '加载中…'
-  if (!summary.value.latest_sync) return '尚未同步过资产，点击左上角「刷新资产」发起首次同步'
+  if (!baseSummary.value) return '加载中…'
+  if (!baseSummary.value.latest_sync) return '尚未同步过资产，点击左上角「刷新资产」发起首次同步'
   return '没有符合筛选条件的资产'
 })
 
@@ -433,7 +487,8 @@ const lastTerminal = ref(null)
 const handleTerminal = (row) => {
   lastTerminal.value = row
   if (row.status === 'success') ElMessage.success('资产同步完成')
-  loadSummary()
+  loadBaseSummary()
+  loadFilteredSummary()
   loadResources()
 }
 
@@ -533,7 +588,8 @@ const openHistory = () => {
 // ---- 生命周期与账号切换 ----
 const loadAll = () => {
   if (!props.account) return
-  loadSummary()
+  loadBaseSummary()
+  loadFilteredSummary()
   loadResources()
   resumeRunningTask()
 }
@@ -542,12 +598,13 @@ watch(() => props.account, (val, old) => {
   if (val === old) return
   poller.stop()
   lastTerminal.value = null
-  summary.value = null
+  baseSummary.value = null
+  filteredSummary.value = null
   resources.value = []
   total.value = 0
   page.value = 1
-  filters.resource_type = ''
-  filters.region = ''
+  filters.resource_types = []
+  filters.regions = []
   filters.keyword = ''
   filters.status = 'active'
   // 清勾选会触发 selection-change，父组件的共享勾选随之清空
@@ -607,11 +664,11 @@ onUnmounted(() => poller.stop())
 }
 
 .filter-type {
-  width: 220px;
+  width: 280px;
 }
 
 .filter-region {
-  width: 150px;
+  width: 220px;
 }
 
 .filter-status {
