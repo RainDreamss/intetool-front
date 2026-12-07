@@ -175,7 +175,13 @@ const rules = {
   ],
   url: [
     { required: true, message: '请输入Webhook URL', trigger: 'blur' },
-    { type: 'url', message: '请输入正确的URL', trigger: 'blur' }
+    { type: 'url', message: '请输入正确的URL', trigger: 'blur' },
+    // 后端 dab53ab 敏感列加密后新增长度上限：url ≤500，超限后端返回 400 Validation_Error
+    { max: 500, message: 'Webhook URL不能超过500个字符', trigger: 'blur' }
+  ],
+  secret: [
+    // 后端 dab53ab：secret ≤256
+    { max: 256, message: '密钥不能超过256个字符', trigger: 'blur' }
   ],
   max_message_bytes: [
     { type: 'number', message: '请输入有效的数字', trigger: 'blur' }

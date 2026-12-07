@@ -176,7 +176,7 @@ const fetchGroups = async () => {
   try {
     const params = {
       page: currentPage.value,
-      page_size: pageSize.value
+      per_page: pageSize.value
     }
     
     if (searchKeyword.value.trim()) {
@@ -373,7 +373,7 @@ const exportAllData = async () => {
     // 逐页获取所有数据
     for (let i = 1; i <= totalPages; i++) {
       const params = {
-        page_size: pageSize,
+        per_page: pageSize,
         page: i
       }
 

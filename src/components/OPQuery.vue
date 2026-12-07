@@ -1529,30 +1529,34 @@ const searchInHosts = async () => {
       return ips.map(ip => ({ ip, hostname: row.fhost_name }))
     })
 
-    // 调用 batchSearch 查找
-    const response = await hostsApi.batchSearch({
-      host_id: hostsManageForm.value.host_id,
-      ip_list: queryEntries.map(e => e.ip),
-      base_domain: hostsManageForm.value.baseDomain,
-      page: 1,
-      page_size: 1000
-    })
+    // 调用 batchSearch 查找（后端 5a41f20：外壳统一为 data.items，参数名 per_page 且上限 500，
+    // 原 page_size:1000 一直被后端截为 500，匹配数超限时会漏判「未找到」，改为逐页拉全量）
+    const foundRecords = []
+    let pageNo = 1
+    let totalPages = 1
+    do {
+      const response = await hostsApi.batchSearch({
+        host_id: hostsManageForm.value.host_id,
+        ip_list: queryEntries.map(e => e.ip),
+        base_domain: hostsManageForm.value.baseDomain,
+        page: pageNo,
+        per_page: 500
+      })
+      foundRecords.push(...(response.data?.items || []))
+      totalPages = response.data?.pagination?.total_pages || 1
+      pageNo += 1
+    } while (pageNo <= totalPages)
 
-    if (response.data) {
-      const foundRecords = response.data.records || []
-      hostsManageSearched.value = true
-      // 标记每条记录是否在hosts中
-      const foundIps = new Set(foundRecords.map(r => r.ip))
-      hostsManageResults.value = queryEntries.map(entry => ({
-        ...entry,
-        inHosts: foundIps.has(entry.ip)
-      })).filter(entry => entry.inHosts) // 只显示已存在的
-      const foundCount = hostsManageResults.value.length
-      const notFoundCount = queryEntries.length - foundCount
-      ElMessage.success(`查找完成：${foundCount} 条已存在，${notFoundCount} 条未找到`)
-    } else {
-      ElMessage.error(response.message || '查找失败')
-    }
+    hostsManageSearched.value = true
+    // 标记每条记录是否在hosts中
+    const foundIps = new Set(foundRecords.map(r => r.ip))
+    hostsManageResults.value = queryEntries.map(entry => ({
+      ...entry,
+      inHosts: foundIps.has(entry.ip)
+    })).filter(entry => entry.inHosts) // 只显示已存在的
+    const foundCount = hostsManageResults.value.length
+    const notFoundCount = queryEntries.length - foundCount
+    ElMessage.success(`查找完成：${foundCount} 条已存在，${notFoundCount} 条未找到`)
   } catch (error) {
     console.error('查找Hosts失败:', error)
   } finally {

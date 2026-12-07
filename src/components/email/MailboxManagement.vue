@@ -163,14 +163,18 @@ const rules = {
     { required: true, message: '请输入邮箱地址', trigger: 'blur' },
     { type: 'email', message: '请输入正确的邮箱地址', trigger: 'blur' }
   ],
+  // 后端 dab53ab 敏感列加密后新增长度上限：imap_server / imap_username / imap_password 各 ≤256，超限后端返回 400 Validation_Error
   imap_server: [
-    { required: true, message: '请输入IMAP服务器', trigger: 'blur' }
+    { required: true, message: '请输入IMAP服务器', trigger: 'blur' },
+    { max: 256, message: 'IMAP服务器不能超过256个字符', trigger: 'blur' }
   ],
   imap_username: [
-    { required: true, message: '请输入IMAP用户名', trigger: 'blur' }
+    { required: true, message: '请输入IMAP用户名', trigger: 'blur' },
+    { max: 256, message: 'IMAP用户名不能超过256个字符', trigger: 'blur' }
   ],
   imap_password: [
-    { required: true, message: '请输入IMAP密码', trigger: 'blur' }
+    { required: true, message: '请输入IMAP密码', trigger: 'blur' },
+    { max: 256, message: 'IMAP密码不能超过256个字符', trigger: 'blur' }
   ]
 }
 

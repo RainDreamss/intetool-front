@@ -141,7 +141,7 @@
               <el-form-item label="分页配置">
                 <div style="display: flex; gap: 10px;">
                   <el-input-number v-model="batchQueryForm.page" :min="1" style="width: 120px;" placeholder="页码" />
-                  <el-input-number v-model="batchQueryForm.page_size" :min="1" :max="500" style="width: 120px;"
+                  <el-input-number v-model="batchQueryForm.per_page" :min="1" :max="500" style="width: 120px;"
                     placeholder="每页条数" />
                 </div>
               </el-form-item>
@@ -404,16 +404,16 @@ const matchQueryForm = reactive({
   base_domain: '',
   fuzzy: false,
   page: 1,
-  page_size: 50
+  per_page: 50
 })
 
-// 批量查询表单数据
+// 批量查询表单数据（per_page 上限 500，后端 5a41f20 起参数名由 page_size 统一为 per_page）
 const batchQueryForm = reactive({
   ip_list: '',
   hostname_list: '',
   fuzzy: false,
   page: 1,
-  page_size: 20
+  per_page: 20
 })
 
 // 分页参数
@@ -708,23 +708,23 @@ const queryConfig = async () => {
     const requestData = {
       host_id: selectedHostId.value,
       page: page.value,
-      page_size: pageSize.value
+      per_page: pageSize.value
     }
 
     // 调用实际API获取hosts配置
     const response = await hostsApi.readHosts(requestData)
 
-    // 处理API响应
+    // 处理API响应（后端 5a41f20：外壳统一为 data.items + pagination{page, per_page, total, total_pages}）
     if (response.data) {
       // 更新主机记录和分页信息
-      hostRecords.value = response.data.records.map(record => {
+      hostRecords.value = response.data.items.map(record => {
         const { domain, hostname } = parseDomainHostname(record.hostname)
         return { ip: record.ip, domain, hostname }
       })
       pagination.value = {
         page: response.data.pagination?.page || 1,
-        pageSize: response.data.pagination?.page_size || 100,
-        total: response.data.pagination?.total_lines || 0,
+        pageSize: response.data.pagination?.per_page || 100,
+        total: response.data.pagination?.total || 0,
         totalPages: response.data.pagination?.total_pages || 1
       }
 
@@ -785,16 +785,16 @@ const applyBatchQuery = async () => {
       base_domain: baseDomain.value,
       fuzzy: batchQueryForm.fuzzy,
       page: batchQueryForm.page,
-      page_size: batchQueryForm.page_size
+      per_page: batchQueryForm.per_page
     }
 
     // 调用批量查询API
     const response = await hostsApi.batchSearch(requestData)
 
-    // 处理API响应
+    // 处理API响应（后端 5a41f20：外壳统一为 data.items + pagination{page, per_page, total, total_pages}）
     if (response.data) {
       // 更新主机记录和分页信息
-      const matches = response.data.records
+      const matches = response.data.items
       hostRecords.value = matches.map(match => {
         const { domain, hostname } = parseDomainHostname(match.hostname)
         return { ip: match.ip, domain, hostname }
@@ -803,8 +803,8 @@ const applyBatchQuery = async () => {
       const pageData = response.data.pagination
       pagination.value = {
         page: pageData.page || 1,
-        pageSize: pageData.page_size || 100,
-        total: pageData.total_lines || 0,
+        pageSize: pageData.per_page || 100,
+        total: pageData.total || 0,
         totalPages: pageData.total_pages || 1
       }
 
@@ -845,7 +845,7 @@ const resetBatchQuery = () => {
     hostname_list: '',
     fuzzy: false,
     page: 1,
-    page_size: 20
+    per_page: 20
   })
 }
 
@@ -995,53 +995,46 @@ const exportCurrentPage = () => {
 }
 
 // 导出全部数据
+// 后端 5a41f20：per_page 上限 500。原写法 page_size=total 在 total>500 时会被截断漏导，改为逐页拉全量
 const exportAllData = async () => {
   exporting.value = true
   try {
-
-    // 准备请求参数，获取全部数据
-    const requestData = {
-      host_id: selectedHostId.value,
-      page: 1,
-      page_size: pagination.value.total // 使用total获取全部数据
-    }
-
-    // 调用API获取全部数据
-    const response = await hostsApi.readHosts(requestData)
-
-    // 处理API响应
-    if (response.data) {
-      // 正确处理API响应结构，主机记录数组位于response.data.lines
-      // 新API返回的是lines数组，需要转换为与旧API相同的格式
-      const lines = response.data.records
-      const allRecords = lines.map(line => {
-        const { domain, hostname } = parseDomainHostname(line.hostname || line["hostname"])
-        return {
-          ip: line.ip || line["ip"],
-          domain,
-          hostname
-        }
+    const perPage = 500
+    const lines = []
+    let pageNo = 1
+    let totalPages = 1
+    do {
+      const response = await hostsApi.readHosts({
+        host_id: selectedHostId.value,
+        page: pageNo,
+        per_page: perPage
       })
+      lines.push(...(response.data?.items || []))
+      totalPages = response.data?.pagination?.total_pages || 1
+      pageNo += 1
+    } while (pageNo <= totalPages)
 
-      // 准备导出数据
-      const exportData = allRecords.map(record => ({
-        'IP地址': record.ip,
-        '域名': record.domain,
-        '主机名': record.hostname
-      }))
+    const allRecords = lines.map(line => {
+      const { domain, hostname } = parseDomainHostname(line.hostname)
+      return { ip: line.ip, domain, hostname }
+    })
 
-      // 创建工作簿和工作表
-      const ws = XLSX.utils.json_to_sheet(exportData)
-      const wb = XLSX.utils.book_new()
-      XLSX.utils.book_append_sheet(wb, ws, '主机列表')
+    // 准备导出数据
+    const exportData = allRecords.map(record => ({
+      'IP地址': record.ip,
+      '域名': record.domain,
+      '主机名': record.hostname
+    }))
 
-      // 生成Excel文件并下载
-      XLSX.writeFile(wb, `hosts_config_all_${new Date().toISOString().split('T')[0]}.xlsx`)
+    // 创建工作簿和工作表
+    const ws = XLSX.utils.json_to_sheet(exportData)
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, '主机列表')
 
-      ElMessage.success('全部数据导出成功')
-    } else {
-      ElMessage.warning('获取全部数据失败: ' + (response.message || '未知错误'))
-    }
+    // 生成Excel文件并下载
+    XLSX.writeFile(wb, `hosts_config_all_${new Date().toISOString().split('T')[0]}.xlsx`)
+
+    ElMessage.success('全部数据导出成功')
   } catch (error) {
     console.error('导出全部数据失败:', error)
   } finally {

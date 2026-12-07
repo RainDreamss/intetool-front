@@ -111,7 +111,8 @@
 | DELETE | `/oper-groups/{gid}` | ✅ | `deleteGroup` | GroupManagement.vue |
 
 无欠账。SharedBandwidth.vue 中原有一段注释掉的 `groupApi.deleteGroup(5557)` 调试残留（含真实运维组 ID），已于 2026-11-24 删除。
-2026-12-06 适配后端破坏性变更（后端模块 `app/routes/oper_group.py`，适配时点后端改动尚未 commit）：`GET /oper-groups` 分页外壳由 `data.oper_groups` / `data.total` / `data.pages` 改为 `data.items` + `data.pagination{page, per_page, total, total_pages}`，元素字段不变；请求参数不变（`page` / `page_size` / `op_group` / `owner` / `backup_oper`）。GroupManagement.vue 与 Dashboard.vue 已同步。
+2026-12-06 适配后端破坏性变更（后端模块 `app/routes/oper_group.py`，适配时点后端改动尚未 commit，后落为 e2ca699）：`GET /oper-groups` 分页外壳由 `data.oper_groups` / `data.total` / `data.pages` 改为 `data.items` + `data.pagination{page, per_page, total, total_pages}`，元素字段不变。GroupManagement.vue 已同步；当时同批改的 Dashboard.vue 已于 2026-12-07 重做为云资产图表面板，不再调用本接口。
+2026-12-07 适配后端 e2ca699 + 5a41f20（分页契约全模块统一）：请求参数 `page_size` 改名 `per_page`（旧名不再识别，会被静默忽略并回落默认 20）；`per_page` 取值 1-100，非法或超限不再静默截断，返回 400 `Validation_Error`（结构化 `data.errors`）。groupApi.js 与 GroupManagement.vue（列表请求 + 导出逐页拉取两处）已切换。
 
 ## 六、hostsApi.js → 后端 remote_host 模块
 
@@ -129,7 +130,8 @@
 | POST | `/remotehosts/batch-search` | ✅ | `batchSearch` | HostsManagement.vue、OPQuery.vue |
 
 八条全部对齐，无欠账。原 `getRemoteHost`（单条查询）与 `searchHostsEntries`（单主机搜索）后端有路由但无调用方，已被批量接口取代，已摘除。
-2026-12-06 更正：`GET /remotehosts` 列表外壳一直是标准分页外壳（`data.items` + `data.pagination{page, per_page, total, total_pages}`，total 来自数据库 count）；用 `data.records` + `pagination{total_lines, page_size}` 外壳的是 `/read`、`/search`、`/batch-search` 那一组，该组不变。至此 remotehosts / oper-groups / mailboxes 三个列表接口分页外壳统一。
+2026-12-06 更正：`GET /remotehosts` 列表外壳一直是标准分页外壳（`data.items` + `data.pagination{page, per_page, total, total_pages}`，total 来自数据库 count）。
+2026-12-07 适配后端 5a41f20（分页契约全模块统一）：`/read`、`/search`、`/batch-search` 一组响应外壳由 `data.records` + `pagination{page, page_size, total_lines, total_pages}` 改为标准 `data.items` + `pagination{page, per_page, total, total_pages}`；请求体参数 `page_size` 改名 `per_page`（默认 100、上限 500 不变，旧名静默回落默认值）。`bulk-add` / `bulk-delete` 响应结构不变（`data.results`）。前端调用方已切换：HostsManagement.vue（查询配置、批量查询、导出全部——导出原以 page_size=total 一次拉全量，total>500 时会被静默截断漏数据，已改为 per_page=500 逐页拉取）、OPQuery.vue（hosts 查找，原 page_size:1000 一直被后端截为 500，同改逐页拉取）。`/search` 前端无调用方。至此后端全模块分页外壳统一为标准结构。
 
 ## 七、emailApi.js → 后端 email_forwarder 模块
 
@@ -157,6 +159,7 @@
 
 四个调用方均在 `src/components/email/`，由 EmailMonitor.vue 以 4 个 Tab 装配。后端另有四个单资源 GET（`/mailboxes/{id}`、`/notification-bots/{id}`、`/forward-rules/{id}`、`/shield-rules/{id}`），前端未调用。
 原 v1 五个 `/email-forwarder/forward-rules*` 方法（`getAllRules` / `getRuleById` / `createRule` / `updateRule` / `deleteRule`）后端无该前缀且无调用方，已整段摘除。
+2026-12-07 后端 dab53ab：库内敏感列（bot url/secret、邮箱 imap_server/imap_username/imap_password、云账号 AK/SK 等）全量 Fernet 加密。响应形态全部不变（bot url 仍回显；secret 仍只出 `has_secret`；imap_password / ak / sk 不回显）。对外可见变化两处，前端已同步：① 新增长度上限——bot `url` ≤500、`secret` ≤256，邮箱 `imap_server` / `imap_username` / `imap_password` 各 ≤256，超限 400 `Validation_Error`，NotificationBotManagement / MailboxManagement 表单已加 max 校验规则；② bot URL 查重语义——创建撞 url 409（message "Bot with this URL already exists"），更新撞 url 由 500 修复为 409，由拦截器 4xx toast 承接，组件无需特殊处理。
 
 ## 八、opApi.js → 后端 op_system 模块（规划剥离）
 
