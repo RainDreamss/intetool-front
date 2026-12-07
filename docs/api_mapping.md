@@ -1,6 +1,6 @@
 # 接口 ↔ service ↔ 页面 对照表
 
-> 本表是前端侧的调用索引，不是接口契约。请求参数、响应字段、错误码一律以 [后端 docs/README.md](https://github.com/RainReam233/intetool-backend/blob/main/docs/README.md) 全量速查表与各 `*_api.md` 为准，本仓库不复制后端文档。
+> 本表是前端侧的调用索引，不是接口契约。请求参数、响应字段、错误码一律以 [后端 docs/README.md](https://github.com/RainDreamss/intetool-backend/blob/main/docs/README.md) 全量速查表与各 `*_api.md` 为准，本仓库不复制后端文档。
 >
 > 生成方式：穷举 `src/services/*.js` 中全部请求定义（10 个业务 service，`api.js` 为共享 axios 实例不计），与后端 `app/routes/*.py` 实际注册路由逐条比对，并 grep 全部组件确认每个方法的真实调用方。
 > 现存 12 个业务 service、86 个请求定义，与后端 `app/routes/*.py` 注册路由逐条比对，路径与调用方级零失配。
