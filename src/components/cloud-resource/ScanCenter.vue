@@ -194,7 +194,8 @@
           <template #title>扫描失败，无有效结果</template>
           <template #default>{{ activeScan.error || '未知原因，请重试或联系管理员' }}</template>
         </el-alert>
-        <!-- warning 非空展示警示条（如 PARSE_ERROR 行提示），非阻断 -->
+        <!-- warning 非空展示警示条（如 PARSE_ERROR 行提示），非阻断。
+             文案后端原样下发：其中「CID」是后端二方 SDK 名（用户 2026-12-09 确认，非 CMS 笔误），前端不做二次翻译或「修正」 -->
         <el-alert
           v-if="activeScan.warning"
           type="warning"
