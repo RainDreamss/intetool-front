@@ -157,9 +157,10 @@
 | DELETE | `/shield-rules/{id}` | `deleteShieldRule` | ShieldRuleManagement |
 | DELETE | `/shield-rules/cleanup-expired` | `deleteExpiredRules` | ShieldRuleManagement |
 
-四个调用方均在 `src/components/email/`，由 EmailMonitor.vue 以 4 个 Tab 装配。后端另有四个单资源 GET（`/mailboxes/{id}`、`/notification-bots/{id}`、`/forward-rules/{id}`、`/shield-rules/{id}`），前端未调用。
+四个调用方均在 `src/components/email/`，由 EmailMonitor.vue 以 5 个 Tab 装配（2026-12-09 起新增第五个「轮询设置」Tab，组件 SchedulerSettings.vue，走 schedulerApi，见第十二节）。后端另有四个单资源 GET（`/mailboxes/{id}`、`/notification-bots/{id}`、`/forward-rules/{id}`、`/shield-rules/{id}`），前端未调用。
 原 v1 五个 `/email-forwarder/forward-rules*` 方法（`getAllRules` / `getRuleById` / `createRule` / `updateRule` / `deleteRule`）后端无该前缀且无调用方，已整段摘除。
 2026-12-07 后端 dab53ab：库内敏感列（bot url/secret、邮箱 imap_server/imap_username/imap_password、云账号 AK/SK 等）全量 Fernet 加密。响应形态全部不变（bot url 仍回显；secret 仍只出 `has_secret`；imap_password / ak / sk 不回显）。对外可见变化两处，前端已同步：① 新增长度上限——bot `url` ≤500、`secret` ≤256，邮箱 `imap_server` / `imap_username` / `imap_password` 各 ≤256，超限 400 `Validation_Error`，NotificationBotManagement / MailboxManagement 表单已加 max 校验规则；② bot URL 查重语义——创建撞 url 409（message "Bot with this URL already exists"），更新撞 url 由 500 修复为 409，由拦截器 4xx toast 承接，组件无需特殊处理。
+2026-12-09 后端 790ff30（增量非破坏）：邮箱对象新增 `last_error`（string|null，≤500 字符，轮询引擎写入、成功一轮自动清空，前端只读）。MailboxManagement 新增「健康度」列，判定优先级：`last_error` 非空 → 红「轮询失败」+ tooltip 全文（引擎写入的权威信号，全角色可见）；调度器轮询全局暂停 → 「轮询已暂停」；`last_check_at` 距今超 3 倍轮询间隔 → 黄「停滞」；从未成功轮询 → 「尚未轮询」；否则绿「正常」；未启用邮箱显示 `-`。暂停/停滞判定依赖调度器配置（仅 admin/oper 可读），MailboxManagement 以 `silent:true` 静默拉取，普通角色 403 时降级为只展示 `last_error` 红标、不弹错。
 
 ## 八、opApi.js → 后端 op_system 模块（规划剥离）
 
@@ -230,10 +231,28 @@
 | POST | `/alarm-ns-type-map` | ✅ 🔑 admin | `createNsTypeMap` | ScanConfig.vue |
 | PUT | `/alarm-ns-type-map/{id}` | ✅ 🔑 admin | `updateNsTypeMap` | ScanConfig.vue |
 | DELETE | `/alarm-ns-type-map/{id}` | ✅ 🔑 admin | `deleteNsTypeMap` | ScanConfig.vue |
+| GET | `/scan-schedules` | ✅ 🔑 | `getScanSchedules` | cloud-resource/ScanSchedules.vue |
+| POST | `/scan-schedules` | ✅ 🔑 admin/oper | `createScanSchedule` | ScanSchedules.vue |
+| PUT | `/scan-schedules/{id}` | ✅ 🔑 admin/oper | `updateScanSchedule` | ScanSchedules.vue（表格启用开关单字段 + 编辑对话框） |
+| DELETE | `/scan-schedules/{id}` | ✅ 🔑 admin/oper | `deleteScanSchedule` | ScanSchedules.vue |
 
-调用方均在 `src/components/cloud-resource/`，由 CloudResourceManagement.vue（路由 `/cloud-resources`）以 4 个 Tab 装配，配置管理 Tab 仅 admin 可见。scope 三模式：all / filtered（存条件不存 id）/ selected（≤1000，跨页勾选由资产清单 Tab 的 reserve-selection 攒 id）；stats 口径守恒：total_filtered = covered_instance + covered_all + whitelisted + uncovered + suspected_covered。导出在扫描未成功时前端置灰（后端 409 兜底）。`GET /alarm-ns-type-map` 于 2026-12-06 联调实测确认：外壳为 `data.items`（不分页列表，无 pagination 字段）。
+调用方均在 `src/components/cloud-resource/`，由 CloudResourceManagement.vue（路由 `/cloud-resources`）以 5 个 Tab 装配（2026-12-09 起新增「定时计划」Tab，全角色可见、写操作按钮 admin/oper 显隐；配置管理 Tab 仍仅 admin）。scope 三模式：all / filtered（存条件不存 id）/ selected（≤1000，跨页勾选由资产清单 Tab 的 reserve-selection 攒 id）；stats 口径守恒：total_filtered = covered_instance + covered_all + whitelisted + uncovered + suspected_covered。导出在扫描未成功时前端置灰（后端 409 兜底）。`GET /alarm-ns-type-map` 于 2026-12-06 联调实测确认：外壳为 `data.items`（不分页列表，无 pagination 字段）。
 
-## 十二、已移除的链路
+2026-12-09 后端 cd069e5（增量非破坏）：定时扫描计划 `/scan-schedules`，每账号最多一条，同账号重复 409（message 暂为英文，见欠账）。计划不是任务：调度器 tick 固定 60s 粒度，到期以计划创建人身份发起普通扫描（与手动 `POST /scans` 同管线，进度/取消/导出/历史全复用）。到期语义：`last_run_at` 为空即视为到期，启用状态下新建后约 1 分钟内首次触发（创建对话框有文案警示）。`last_status` 三态前端徽标：`triggered` 绿「已触发」/ `skipped_in_flight` 灰「跳过 · 扫描运行中」（正常现象非错误）/ `error` 红「失败」+ tooltip 展示 `last_error` 与引导「请先完成资产与规则同步」；`null` 显示「尚未触发」。PUT 语义：`profile_id`/`scope` 显式 null=恢复自动解析/默认范围，`enabled`/`interval_minutes` 显式 null 视为未提供。前端 v1 收窄两处：不做 scope 编辑（创建不传走默认全量，编辑不提交保持原值）；间隔默认 1440 分钟（用户运维习惯：监控扫描一般 1 天）。单条 `GET /scan-schedules/{id}` 前端无调用方，未封装。
+
+## 十二、schedulerApi.js → 后端 scheduler 模块
+
+后端文档：`scheduler_api.md`。2026-12-09 新增（后端 afbb4d7 调度基建 / 790ff30 邮件轮询平台化，增量非破坏）。平台内置进程内调度器（APScheduler 单进程，随平台启停），承载邮件轮询与定时扫描 tick 两类常驻任务；本 service 只覆盖全局配置接口，定时扫描计划见第十一节。
+
+| 方法 | URL | 后端 | service 方法 | 调用方 |
+|---|---|---|---|---|
+| GET | `/scheduler/settings` | ✅ 🔑 admin/oper | `getSettings` | email/SchedulerSettings.vue；email/MailboxManagement.vue（健康度判定，silent） |
+| PUT | `/scheduler/settings` | ✅ 🔑 admin/oper | `updateSettings` | email/SchedulerSettings.vue |
+
+契约要点：GET `data` 为 `{ email_poll_enabled, email_poll_interval_seconds, error_notify_bot_id, updated_at }`；`updated_at=null` 表示从未修改过（配置行不存在），其余字段为出厂默认（true / 60 / null），GET 无副作用不落库。PUT 三字段至少提供一个有效字段否则 400 `Validation_Error`；`email_poll_interval_seconds` 范围 5-3600；`error_notify_bot_id` 必须指向存在的机器人（候选拉 `GET /notification-bots`），显式传 null=清除（恢复仅记日志）；未提供字段保持原值；修改即时生效（服务端对轮询任务改期/暂停/恢复），无需重启。
+前端约定：配置面板放 EmailMonitor「轮询设置」Tab（仅 admin/oper 显示页签，UI 门禁，真实校验在后端）；MailboxManagement 以 `silent:true` 静默拉取配置做邮箱健康度判定，普通角色 403 时降级不弹错（见第七节）。
+
+## 十三、已移除的链路
 
 | 原 service / 分支 | 原 URL | 移除原因 |
 |---|---|---|

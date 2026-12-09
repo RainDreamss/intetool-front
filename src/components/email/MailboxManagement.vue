@@ -37,6 +37,37 @@
           </el-tag>
         </template>
       </el-table-column>
+      <!-- 健康度（后端 790ff30：last_error 由轮询引擎写入，成功一轮自动清空，前端只读）。
+           判定优先级：失败摘要 > 未启用 > 全局暂停 > 尚未轮询 > 停滞 > 正常 -->
+      <el-table-column label="健康度" width="110">
+        <template #default="{ row }">
+          <el-tooltip
+            v-if="row.last_error"
+            :content="row.last_error"
+            placement="top"
+            :popper-style="{ maxWidth: '420px' }"
+          >
+            <el-tag type="danger" effect="light">轮询失败</el-tag>
+          </el-tooltip>
+          <span v-else-if="!row.is_active" class="health-none">-</span>
+          <el-tooltip
+            v-else-if="pollConfig && !pollConfig.enabled"
+            content="调度器的邮件轮询当前处于暂停状态（轮询设置页可恢复）"
+            placement="top"
+          >
+            <el-tag type="info" effect="plain">轮询已暂停</el-tag>
+          </el-tooltip>
+          <el-tag v-else-if="!row.last_check_at" type="info" effect="plain">尚未轮询</el-tag>
+          <el-tooltip
+            v-else-if="isStalled(row)"
+            :content="`最近检查：${formatDate(row.last_check_at)}，距今已超过 ${STALL_MULTIPLIER} 倍轮询间隔`"
+            placement="top"
+          >
+            <el-tag type="warning" effect="light">停滞</el-tag>
+          </el-tooltip>
+          <el-tag v-else type="success" effect="light">正常</el-tag>
+        </template>
+      </el-table-column>
       <el-table-column prop="last_check_at" label="上次检查时间" width="180">
         <template #default="{ row }">
           {{ formatDate(row.last_check_at) }}
@@ -129,6 +160,7 @@ import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { Plus, Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import emailApi from '@/services/emailApi'
+import schedulerApi from '@/services/schedulerApi'
 
 const loading = ref(false)
 const submitLoading = ref(false)
@@ -182,6 +214,32 @@ const formatDate = (dateString) => {
   if (!dateString) return '-'
   const date = new Date(dateString)
   return date.toLocaleString('zh-CN')
+}
+
+// ---- 健康度判定（后端 790ff30 mailbox.last_error + afbb4d7 调度器配置）----
+// 调度器配置仅 admin/oper 可读，普通角色 403：静默请求（不弹错），拿不到就降级——
+// 只展示 last_error 红标（引擎写入的权威信号，随邮箱列表全角色可见），不做停滞/暂停判断
+const pollConfig = ref(null) // { enabled, interval } 或 null（无权读取/读取失败）
+
+const loadPollConfig = async () => {
+  try {
+    const res = await schedulerApi.getSettings({ silent: true })
+    pollConfig.value = {
+      enabled: !!res.data?.email_poll_enabled,
+      interval: res.data?.email_poll_interval_seconds || null
+    }
+  } catch (error) {
+    pollConfig.value = null
+  }
+}
+
+// 停滞 = 启用中但 last_check_at 距今超过 N 倍轮询间隔（N=3，后端对接通知建议值）
+const STALL_MULTIPLIER = 3
+const isStalled = (row) => {
+  if (!pollConfig.value?.enabled || !pollConfig.value?.interval || !row.last_check_at) return false
+  const elapsed = Date.now() - new Date(row.last_check_at).getTime()
+  if (Number.isNaN(elapsed)) return false
+  return elapsed > STALL_MULTIPLIER * pollConfig.value.interval * 1000
 }
 
 const fetchMailboxes = async () => {
@@ -308,7 +366,8 @@ const handleDelete = async (row) => {
 
 onMounted(() => {
   fetchMailboxes()
-  
+  loadPollConfig()
+
   // 监听登录成功事件，重新获取数据
   window.addEventListener('login-success', handleLoginSuccess)
 })
@@ -321,6 +380,7 @@ onBeforeUnmount(() => {
 // 处理登录成功事件
 const handleLoginSuccess = () => {
   fetchMailboxes()
+  loadPollConfig()
 }
 </script>
 
@@ -352,5 +412,9 @@ const handleLoginSuccess = () => {
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;
+}
+
+.health-none {
+  color: var(--el-text-color-secondary);
 }
 </style>

@@ -47,6 +47,16 @@
             </template>
             <NotificationBotManagement v-if="activeTab === 'bot'" />
           </el-tab-pane>
+          <!-- 轮询设置（后端 afbb4d7 调度器配置）：读写均需 admin/oper，其他角色不显示页签 -->
+          <el-tab-pane v-if="canManage" name="scheduler">
+            <template #label>
+              <div class="tab-label">
+                <el-icon><Timer /></el-icon>
+                <span>轮询设置</span>
+              </div>
+            </template>
+            <SchedulerSettings v-if="activeTab === 'scheduler'" />
+          </el-tab-pane>
         </el-tabs>
       </div>
     </el-card>
@@ -54,13 +64,19 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 //  图标原用于已注释的页面标题头部，恢复头部时一并加回
-import { Postcard, Bell, Share, Hide } from '@element-plus/icons-vue'
+import { Postcard, Bell, Share, Hide, Timer } from '@element-plus/icons-vue'
+import { useUserStore } from '../stores/userStore'
 import MailboxManagement from './email/MailboxManagement.vue'
 import NotificationBotManagement from './email/NotificationBotManagement.vue'
 import ForwardRuleManagement from './email/ForwardRuleManagement.vue'
 import ShieldRuleManagement from './email/ShieldRuleManagement.vue'
+import SchedulerSettings from './email/SchedulerSettings.vue'
+
+const userStore = useUserStore()
+// 轮询设置页签的角色门禁只是 UI 显隐，真实权限校验在后端（GET/PUT 均 admin/oper）
+const canManage = computed(() => userStore.isAdmin || userStore.isOperator)
 
 const activeTab = ref('shield')
 </script>

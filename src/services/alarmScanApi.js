@@ -91,6 +91,49 @@ const alarmScanApi = {
     })
   },
 
+  // ---- 定时扫描计划（后端 cd069e5，docs/alarm_scan_api.md 第 8 章）----
+  // 每账号最多一条；计划不是任务，到点由调度器以创建人身份走 POST /scans 同一管线。
+  // 查询全角色，写操作 admin/oper。调度 tick 固定 60s 粒度，新建计划 last_run_at 为空
+  // 即视为到期：启用状态下保存后约一分钟内就会首次触发
+
+  // params: { account?, page?, per_page? }；标准 items+pagination 外壳
+  getScanSchedules(params = {}) {
+    return request({
+      url: '/scan-schedules',
+      method: 'get',
+      params
+    })
+  },
+
+  // 单条 GET /scan-schedules/{id} 前端无调用方（列表已覆盖），按无死代码约定不封装
+
+  // data: { account(必填，不存在 404), interval_minutes(必填 5-10080), profile_id?, scope?, enabled? }
+  // 同账号重复 409
+  createScanSchedule(data) {
+    return request({
+      url: '/scan-schedules',
+      method: 'post',
+      data
+    })
+  },
+
+  // data: { enabled?, interval_minutes?, profile_id?, scope? } 至少一个有效字段；
+  // profile_id/scope 显式 null=恢复自动解析/默认范围；enabled/interval_minutes 显式 null 视为未提供
+  updateScanSchedule(id, data) {
+    return request({
+      url: `/scan-schedules/${id}`,
+      method: 'put',
+      data
+    })
+  },
+
+  deleteScanSchedule(id) {
+    return request({
+      url: `/scan-schedules/${id}`,
+      method: 'delete'
+    })
+  },
+
   // ---- Namespace↔资源类型映射：查询全角色（不分页），写操作仅 admin ----
 
   // params: { provider? }
