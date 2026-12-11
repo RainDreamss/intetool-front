@@ -29,7 +29,9 @@
           </template>
           <div v-show="!searchCollapsed">
           <el-form label-position="top">
-            <el-row :gutter="20" align="stretch">
+            <!-- 原 align="stretch" 是非法值（仅 top/middle/bottom）：非法值只产出无样式定义的
+                 is-align-stretch 类，渲染等同 flex 默认 stretch，删除后布局不变且消除进页告警 -->
+            <el-row :gutter="20">
               <el-col :span="8">
                 <el-form-item>
                   <div class="query-type-block">

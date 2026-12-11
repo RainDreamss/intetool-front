@@ -70,11 +70,11 @@
 
             <!-- 生成按钮和复制全部按钮 -->
             <el-form-item>
-              <el-button type="primary" @click="generatePassword" size="medium" style="margin-right: 10px;">
+              <el-button type="primary" @click="generatePassword" style="margin-right: 10px;">
                 <el-icon><RefreshLeft /></el-icon>
                 生成密码
               </el-button>
-              <el-button type="success" @click="copyAllPasswords" size="medium" v-if="passwordList.length > 0">
+              <el-button type="success" @click="copyAllPasswords" v-if="passwordList.length > 0">
                 <el-icon><DocumentCopy /></el-icon>
                 一键复制全部
               </el-button>
@@ -101,7 +101,8 @@
             <span class="password-text">{{ password }}</span>
             <el-button 
               size="small" 
-              type="text" 
+              text
+              type="primary"
               @click="copyToClipboard(password)"
               :loading="copying && generatedPassword === password"
             >
