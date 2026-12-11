@@ -172,15 +172,23 @@ let searchTimer = null
 
 // 方法
 const fetchGroups = async () => {
+  const keyword = searchKeyword.value.trim()
+  // 后端 /oper-groups/<gid> 路由只收整数：非数字会打到 Flask 路由级 404
+  // （英文原文、无统一外壳），前端直接拦截提示，不发请求。
+  // 若后端日后支持字符串检索，删除此校验即可
+  if (keyword && !/^\d+$/.test(keyword)) {
+    ElMessage.warning('分组ID仅支持数字')
+    return
+  }
   loading.value = true
   try {
     const params = {
       page: currentPage.value,
       per_page: pageSize.value
     }
-    
-    if (searchKeyword.value.trim()) {
-      params.gid = searchKeyword.value.trim()
+
+    if (keyword) {
+      params.gid = keyword
       const res = await groupApi.getGroupById(params)
 
       groups.value = [res.data]
@@ -212,7 +220,8 @@ const handleCurrentChange = (newPage) => {
 }
 
 const handleSearch = () => {
-  console.log('searchKeyword.value', searchKeyword.value)
+  // 搜索按钮 / 清空都会立即触发：先清掉 pending 的防抖定时器，避免 500ms 后再发一次重复请求
+  clearTimeout(searchTimer)
   currentPage.value = 1
   fetchGroups()
 }
