@@ -185,4 +185,4 @@ push / tag → npm ci → npm run lint（--no-fix）→ npm run build → docker
 3. `curl -i http://<host>/api/me` 返回后端的 401 JSON 响应外壳，而不是 nginx 的 404 或 502（验证反代连通且 `/api` 前缀未被吃掉）。后端 `/health` 挂在根路径不在 `/api` 下，用不上这条代理，需要健康检查就单独加一个 `location`。
 4. 登录一次，确认 `Authorization` 头正常透传、退出后能重新弹出登录框。
 5. 构建产物已确认压缩：`dist/js/app.*.js` 为 2 行、单行 25 万字符，源码注释未进产物，文件名带 content hash，`index.html` 引用的也是 hash 产物。`.env` 里原先误写的 `NODE_ENV=development` 已于 2026-11-24 移除并经此验证。
-6. 决定 `productionSourceMap`：Vue CLI 默认为 `true`，当前 `dist/js/*.map` 合计 12MB（实际交付资源仅 3.0MB）。sourcemap 会还原出完整源码与注释，仓库公开后若把 `dist/` 一起发布等于把源码摊开。建议在 `vue.config.js` 里设 `productionSourceMap: false`，或部署时不发布 `.map` 文件。
+6. 生产构建不含 sourcemap：`productionSourceMap: false` 已于 2026-12-12 写入 `vue.config.js` 并实测验证（`find dist -name "*.map"` 为 0，dist 由 15MB 降至 3.1MB）。背景：sourcemap 可完整还原源码与注释，仓库公开后若把 `dist/` 一起发布等于把源码摊开；代价仅是生产环境报错堆栈为压缩后不可读，开发调试不受影响（dev server 有独立 sourcemap）。

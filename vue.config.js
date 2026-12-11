@@ -8,6 +8,10 @@ const API_TARGET = process.env.DEV_PROXY_API || 'http://127.0.0.1:5000'
 
 module.exports = defineConfig({
   transpileDependencies: true,
+  // 生产构建不输出 sourcemap：.map 文件可完整还原源码与注释，dist 一旦公开发布等于摊开源码。
+  // 代价仅是生产环境报错堆栈为压缩后不可读，不影响开发调试（dev server 有自己的 sourcemap）。
+  // 决策背景见 docs/deployment.md 第七节。
+  productionSourceMap: false,
   // 开发服务器配置：代理解决 CORS 跨域问题
   devServer: {
     proxy: {
