@@ -291,15 +291,17 @@ const handleSubmit = async () => {
     try {
       const data = { ...form }
       delete data.id
-      console.log(data)
-      
+
+      if (isEdit.value && data.delete_secret) {
+        data.secret = null
+      } else if (!data.secret || data.secret.trim() === '') {
+        delete data.secret
+      }
+      // delete_secret / has_secret 是前端表单状态，后端未声明
+      delete data.delete_secret
+      delete data.has_secret
+
       if (isEdit.value) {
-        if (data.delete_secret) {
-          data.secret = ''
-        } else if (!data.secret || data.secret.trim() === '') {
-          delete data.secret
-        }
-        delete data.delete_secret
         await emailApi.updateNotificationBot(form.id, data)
         ElMessage.success('更新成功')
       } else {

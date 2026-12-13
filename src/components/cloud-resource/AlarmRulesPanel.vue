@@ -238,7 +238,8 @@ const latestSync = ref(null)
 const loadLatestSync = async () => {
   if (!props.account) return
   try {
-    const res = await alarmRuleApi.getSyncs({ account: props.account, per_page: 10 })
+    const res = await alarmRuleApi.getSyncs({ account: props.account, per_page: 100 })
+    // 后端无 status 过滤参数，取单页内最近 success 记录，100 条内无 success 会误判为无成功同步（缓解措施，根治需后端加过滤参数）
     // 历史里有失败记录不等于「从未成功过」，取最近一条 success
     latestSync.value = (res.data.items || []).find(item => item.status === 'success') || null
   } catch (error) {

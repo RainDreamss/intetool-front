@@ -154,7 +154,8 @@ const groupForm = reactive({
 const formRules = {
   gid: [
     { required: true, message: '请输入分组ID', trigger: 'blur' },
-    { min: 1, max: 50, message: '分组ID长度在 1 到 50 个字符', trigger: 'blur' }
+    { min: 1, max: 50, message: '分组ID长度在 1 到 50 个字符', trigger: 'blur' },
+    { pattern: /^\d+$/, message: '分组ID必须为数字', trigger: 'blur' }
   ],
   op_group: [
     { required: true, message: '请输入分组名', trigger: 'blur' },
@@ -279,7 +280,7 @@ const handleSubmit = async () => {
     
     if (dialogMode.value === 'add') {
       await groupApi.createGroup({
-        gid: groupForm.gid,
+        gid: Number(groupForm.gid),
         op_group: groupForm.op_group,
         owner: groupForm.owner
       })

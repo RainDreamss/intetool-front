@@ -44,7 +44,7 @@ const userApi = {
       method: 'get',
       params: {
         page: 1,
-        pageSize: 20,
+        per_page: 20,
         ...params
       }
     })

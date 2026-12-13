@@ -114,7 +114,7 @@
             placeholder="请输入英文标识符，如：aliyun-main"
             :disabled="dialogType === 'edit'"
           />
-          <div class="form-tip">3-61字符，小写字母开头，允许数字/下划线/连字符</div>
+          <div class="form-tip">3-64字符，小写字母开头，允许数字/下划线/连字符</div>
         </el-form-item>
         <el-form-item label="Access Key" prop="ak">
           <el-input 
@@ -380,9 +380,11 @@ const handleSubmit = async () => {
   submitLoading.value = true
   try {
     const submitData = { ...formData }
-    
+    delete submitData.id
+
     // 编辑时如果AK/SK为空则移除
     if (dialogType.value === 'edit') {
+      delete submitData.en_name
       if (!submitData.ak) delete submitData.ak
       if (!submitData.sk) delete submitData.sk
     }
@@ -413,6 +415,7 @@ const resetForm = () => {
     cloud_provider: '',
     allowed_roles: ['admin']
   })
+  delete formData.id
   if (formRef.value) {
     formRef.value.clearValidate()
   }

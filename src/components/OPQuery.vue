@@ -1139,10 +1139,10 @@ const doQuery = async (quiet = false) => {
         response = await opApi.getHostsByIpv6({ ipv6_addresses: items })
         break
       case 'keywords':
-        response = await opApi.getHostsByKeywords({ keywords: items, page: page.value, per_page: pageSize.value })
+        response = await opApi.getHostsByKeywords({ keywords: items, page: page.value, page_size: pageSize.value })
         break
       case 'node':
-        response = await opApi.getHostsByNode({ node_id: selectedNodeId.value, page: page.value, per_page: pageSize.value })
+        response = await opApi.getHostsByNode({ node_id: selectedNodeId.value, page: page.value, page_size: pageSize.value })
         break
       default:
         ElMessage.error('未知查询类型')
@@ -1410,7 +1410,8 @@ const openHostsDialog = async () => {
   try {
     const response = await hostsApi.getRemoteHosts({
       page: 1,
-      per_page: 1000
+      // 后端上限 100，远程主机超过 100 台时需翻页拉全
+      per_page: 100
     })
     if (response.data?.items) {
       remoteHostsList.value = response.data.items
@@ -1501,7 +1502,8 @@ const openHostsManageDialog = async () => {
   try {
     const response = await hostsApi.getRemoteHosts({
       page: 1,
-      per_page: 1000
+      // 后端上限 100，远程主机超过 100 台时需翻页拉全
+      per_page: 100
     })
     if (response.data?.items) {
       remoteHostsList.value = response.data.items

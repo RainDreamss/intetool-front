@@ -486,14 +486,7 @@
         <div v-if="hasData && tableData.length === 0" class="empty-section">
           <el-empty description="暂无数据" />
         </div>
-        
-        <!-- 解释文本区域 -->
-        <div v-if="hasData && explanation" class="explanation-section">
-          <el-card type="info">
-            <h4>数据说明</h4>
-            <pre class="explanation-text">{{ explanation }}</pre>
-          </el-card>
-        </div>
+
       </div>
     </el-card>
   </div>
@@ -810,10 +803,6 @@ const display_sizes = [
     value: '1000',
     label: 'Top1000'
   }
-  , {
-    value: '5000',
-    label: 'Top5000'
-  }
 ]
 
 const match_types = [
@@ -844,7 +833,6 @@ const summaryData = reactive({
   bandwidth_spec_mbps: 0,
   cbwp_name: ''
 })
-const explanation = ref('')
 const hasData = ref(false)
 const viewMode = ref('table') // 'table' 或 'chart'
 
@@ -1062,7 +1050,7 @@ const query = async () => {
       id: cbwp_id.value,
       direction: direction.value,
       datetime: datetime.value,
-      display_size: display_size.value,
+      display_size: Number(display_size.value),
       statistics_approach: statistics_approach.value
     }
     
@@ -1114,9 +1102,6 @@ const query = async () => {
         summaryData.bandwidth_spec_mbps = 0
         summaryData.cbwp_name = ''
       }
-      
-      // 更新解释文本
-      explanation.value = res.data.explanation || ''
       
       ElMessage.success('查询成功')
     } else {
@@ -1838,26 +1823,6 @@ const exportToExcel = () => {
   border: 1px solid var(--it-border-lighter);
 }
 
-/* 解释文本区域样式 */
-.explanation-section {
-  margin-top: 16px;
-}
-
-.explanation-section h4 {
-  margin-top: 0;
-  margin-bottom: 10px;
-  font-size: 14px;
-  color: var(--it-color-primary);
-}
-
-.explanation-text {
-  font-size: 12px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  margin: 0;
-  color: var(--it-text-regular);
-}
-
 /* 响应式调整 */
 @media (max-width: 1024px) {
   .summary-grid {
@@ -1909,14 +1874,6 @@ const exportToExcel = () => {
   
   .table-section {
     padding: 12px;
-  }
-  
-  .explanation-section h4 {
-    font-size: 14px;
-  }
-  
-  .explanation-text {
-    font-size: 12px;
   }
   
   .chart {

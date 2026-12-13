@@ -320,16 +320,17 @@ const handleSubmit = async () => {
     
     submitLoading.value = true
     try {
+      const submitData = { ...form }
+      delete submitData.id
       if (isEdit.value) {
         // 编辑时，如果不修改密码，则不传递 imap_password 字段
-        const submitData = { ...form }
         if (!changePassword.value) {
           delete submitData.imap_password
         }
         await emailApi.updateMailbox(form.id, submitData)
         ElMessage.success('更新成功')
       } else {
-        await emailApi.createMailbox(form)
+        await emailApi.createMailbox(submitData)
         ElMessage.success('创建成功')
       }
       dialogVisible.value = false

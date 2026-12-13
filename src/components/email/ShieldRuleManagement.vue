@@ -578,6 +578,8 @@ const handleSubmit = async () => {
       }
       
       if (isEdit.value) {
+        // 规则不可换绑邮箱，mailbox_id 不可改
+        delete data.mailbox_id
         await emailApi.updateShieldRule(form.id, data)
         ElMessage.success('更新成功')
       } else {

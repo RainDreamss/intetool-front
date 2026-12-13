@@ -51,7 +51,7 @@
       </el-select>
       
       <el-select
-        v-model="searchForm.status"
+        v-model="searchForm.is_active"
         placeholder="状态筛选"
         filterable
         clearable
@@ -358,7 +358,7 @@ const searchForm = reactive({
   username: '',
   usernick: '',
   role: '',
-  status: ''
+  is_active: ''
 })
 
 // 分页数据
@@ -414,11 +414,15 @@ const loadUserList = async () => {
 
     const params = {
       page: pagination.current,
-      pageSize: pagination.size,
+      per_page: pagination.size,
       username: searchForm.username.trim(),
       usernick: searchForm.usernick.trim(),
-      role: searchForm.role,
-      status: searchForm.status
+      role: searchForm.role
+    }
+
+    // 状态值非空才传，空值会被后端 400 Invalid_Params
+    if (searchForm.is_active !== '' && searchForm.is_active !== null && searchForm.is_active !== undefined) {
+      params.is_active = searchForm.is_active
     }
     
     const response = await userApi.getUsers(params)

@@ -538,7 +538,8 @@ const fetchRemoteHosts = async () => {
   try {
     const response = await hostsApi.getRemoteHosts({
       page: 1,
-      per_page: 1000 // 获取所有主机
+      // 后端上限 100，远程主机超过 100 台时需翻页拉全
+      per_page: 100
     })
 
     if (response.data?.items) {
@@ -787,6 +788,10 @@ const applyBatchQuery = async () => {
       page: batchQueryForm.page,
       per_page: batchQueryForm.per_page
     }
+
+    // 未提供的列表不提交该键，显式 null 可能不被后端 schema 接受
+    if (requestData.ip_list === null) delete requestData.ip_list
+    if (requestData.hostname_list === null) delete requestData.hostname_list
 
     // 调用批量查询API
     const response = await hostsApi.batchSearch(requestData)

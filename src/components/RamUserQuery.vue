@@ -65,7 +65,7 @@
                     @click="handleQuery"
                     :loading="loading"
                     :disabled="queryForm.selectedAccounts.length === 0 || isUserNamesExceeded"
-                    :title="isUserNamesExceeded ? '用户名数量超过最大限制（15个）' : ''"
+                    :title="isUserNamesExceeded ? '用户名数量超过最大限制（30个）' : ''"
                   >
                     {{ loading ? '查询中...' : '查询' }}
                   </el-button>
@@ -298,14 +298,14 @@
                       </template>
                     </el-table-column>
 
-                    <el-table-column prop="mobile_phone" label="手机号" min-width="130">
+                    <el-table-column prop="phone_number" label="手机号" min-width="130">
                       <template #header>
-                        <div class="column-header" @mouseenter="hoverColumn = 'mobile_phone'" @mouseleave="hoverColumn = ''">
+                        <div class="column-header" @mouseenter="hoverColumn = 'phone_number'" @mouseleave="hoverColumn = ''">
                           <span>手机号</span>
                           <el-icon 
-                            v-show="hoverColumn === 'mobile_phone'" 
+                            v-show="hoverColumn === 'phone_number'" 
                             class="copy-icon" 
-                            @click.stop="copyColumn(row.users, 'mobile_phone')"
+                            @click.stop="copyColumn(row.users, 'phone_number')"
                           >
                             <DocumentCopy />
                           </el-icon>
@@ -314,14 +314,14 @@
                       <template #default="{ row: userRow, index }">
                         <div 
                           class="cell-content" 
-                          @mouseenter="hoverCell = `${index}-mobile_phone`" 
+                          @mouseenter="hoverCell = `${index}-phone_number`" 
                           @mouseleave="hoverCell = ''"
                         >
-                          <span>{{ userRow.mobile_phone }}</span>
+                          <span>{{ userRow.phone_number }}</span>
                           <el-icon 
-                            v-show="hoverCell === `${index}-mobile_phone` && userRow.mobile_phone" 
+                            v-show="hoverCell === `${index}-phone_number` && userRow.phone_number" 
                             class="copy-icon cell-copy" 
-                            @click.stop="copyCell(userRow.mobile_phone)"
+                            @click.stop="copyCell(userRow.phone_number)"
                           >
                             <DocumentCopy />
                           </el-icon>

@@ -652,15 +652,15 @@ const handleSubmit = async () => {
     try {
       const data = { ...form }
       delete data.id
-      
-      // Use selectedMailboxId for mailbox_id
-      data.mailbox_id = selectedMailboxId.value
-      
-      
+
       if (isEdit.value) {
+        // 规则不可换绑邮箱，mailbox_id 不可改
+        delete data.mailbox_id
         await emailApi.updateForwardRule(form.id, data)
         ElMessage.success('更新成功')
       } else {
+        // Use selectedMailboxId for mailbox_id
+        data.mailbox_id = selectedMailboxId.value
         await emailApi.createForwardRule(data)
         ElMessage.success('创建成功')
       }
