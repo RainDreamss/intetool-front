@@ -24,6 +24,7 @@
                   <el-select
                     v-model="queryForm.selectedAccounts"
                     multiple
+                    :multiple-limit="MAX_ACCOUNT_IDS"
                     filterable
                     :loading="accountsLoading"
                     placeholder="请选择云账号"
@@ -39,7 +40,7 @@
                     />
                   </el-select>
                   <div class="input-tip">
-                    当前已选择: {{ queryForm.selectedAccounts.length }} 个账号
+                    当前已选择: {{ queryForm.selectedAccounts.length }} 个账号（单次上限 {{ MAX_ACCOUNT_IDS }}）
                   </div>
                 </el-form-item>
                 <el-form-item v-else label="云厂商">
@@ -418,6 +419,17 @@ const queryForm = ref({
 // 最大用户名数量限制
 const MAX_USER_NAMES = 30
 
+// 后端 /cloud-tools/ram/users/batch 契约：account_ids 限 1-10 个。
+// 上限源于服务端逐账号调云 API 的并发/限流保护，前端不做自动分批绕过，显式限制选择数
+const MAX_ACCOUNT_IDS = 10
+const limitAccountSelection = (ids) => {
+  if (ids.length > MAX_ACCOUNT_IDS) {
+    ElMessage.warning(`单次最多查询 ${MAX_ACCOUNT_IDS} 个账号，已自动选取前 ${MAX_ACCOUNT_IDS} 个`)
+    return ids.slice(0, MAX_ACCOUNT_IDS)
+  }
+  return ids
+}
+
 // 计算云厂商下的账号数量
 const providerAccountCount = computed(() => {
   if (!queryForm.value.selectedProvider || queryForm.value.selectedProvider.length === 0 || accountList.value.length === 0) return 0
@@ -449,7 +461,7 @@ const handleSelectionModeChange = () => {
   queryForm.value.selectedProvider = ''
   if (queryForm.value.selectionMode === 'account' && accountList.value.length > 0) {
     // 切到按账号选，默认全选
-    queryForm.value.selectedAccounts = accountList.value.map(item => item.id)
+    queryForm.value.selectedAccounts = limitAccountSelection(accountList.value.map(item => item.id))
   }
 }
 
@@ -466,7 +478,7 @@ const handleProviderChange = (providers) => {
       providerAccounts.push(...accounts)
     })
     // 去重
-    queryForm.value.selectedAccounts = [...new Set(providerAccounts)]
+    queryForm.value.selectedAccounts = limitAccountSelection([...new Set(providerAccounts)])
   } else {
     queryForm.value.selectedAccounts = []
   }
@@ -487,7 +499,7 @@ const fetchAccounts = async (query) => {
       queryForm.value.selectedProvider = ['aliyun']
       // 按账号选默认全选所有账号（必须放在最后，避免 handleProviderChange 覆盖）
       if (queryForm.value.selectionMode === 'account') {
-        queryForm.value.selectedAccounts = accountList.value.map(item => item.id)
+        queryForm.value.selectedAccounts = limitAccountSelection(accountList.value.map(item => item.id))
       } else {
         handleProviderChange(['aliyun'])
       }
@@ -709,7 +721,7 @@ onMounted(() => {
   fetchAccounts('')
   if (queryForm.value.selectionMode === 'account' && accountList.value.length > 0) {
     // 切到按账号选，默认全选
-    queryForm.value.selectedAccounts = accountList.value.map(item => item.id)
+    queryForm.value.selectedAccounts = limitAccountSelection(accountList.value.map(item => item.id))
   }
 })
 </script>

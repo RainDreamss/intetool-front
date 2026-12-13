@@ -115,11 +115,12 @@
           <el-input-number
             v-model="form.max_message_bytes"
             placeholder="限制转发钉钉信息的文本大小"
-            :min="0"
+            :min="100"
+            :max="65536"
             :step="100"
             style="width: 100%"
           />
-          <div class="form-tip">单位: bytes</div>
+          <div class="form-tip">单位: bytes，允许范围 100-65536</div>
         </el-form-item>
       </el-form>
       <template #footer>

@@ -116,10 +116,13 @@
               <el-row :gutter="20" align="bottom">
                 <el-col :span="14">
                   <el-form-item label="账号（多选）" required>
+                    <!-- 后端 batch-with-details 契约：account_ids 限 1-20 个（服务端并发/限流保护），
+                         前端不做自动分批绕过，UI 直接限制选择数 -->
                     <el-select
                       v-model="queryForm.account_ids"
                       multiple
-                      placeholder="请选择阿里云账号（可多选）"
+                      :multiple-limit="20"
+                      placeholder="请选择阿里云账号（可多选，单次上限 20）"
                       filterable
                       :loading="accountsLoading"
                       style="width: 100%;"

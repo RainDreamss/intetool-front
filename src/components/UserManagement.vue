@@ -383,7 +383,7 @@ const userRules = {
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
     { min: 3, max: 20, message: '用户名长度在 3 到 20 个字符', trigger: 'blur' },
-    { pattern: /^[a-zA-Z0-9_]+$/, message: '用户名只能包含字母、数字和下划线', trigger: 'blur' }
+    { pattern: /^[a-zA-Z][a-zA-Z0-9_]*$/, message: '用户名须以字母开头，只能包含字母、数字和下划线', trigger: 'blur' }
   ],
   usernick: [
     { required: true, message: '请输入昵称', trigger: 'blur' },

@@ -29,7 +29,7 @@
               </el-select>
             </el-form-item>
             
-            <el-form-item label="地域" class="form-col" v-if="account !== 'huawei'">
+            <el-form-item label="地域" class="form-col" v-if="!isHuaweiAccount">
               <el-select v-model="region_id" filterable placeholder="请选择地域" :filter-method="filterRegions" @change="fetchPackages">
                 <el-option
                   v-for="item in filterList"
@@ -642,6 +642,10 @@ const getCurrentCloudProvider = () => {
   return current ? current.cloud_provider : ''
 }
 
+// 华为云判定一律按 cloud_provider 而非账号英文名字面量：
+// 历史上用 account === 'huawei' 硬编码，名称不含 huawei 的华为账号会被误要求选地域
+const isHuaweiAccount = computed(() => getCurrentCloudProvider() === 'huaweicloud')
+
 // 重新计算序号
 const renumberData = (list) => {
   return list.map((item, index) => ({
@@ -1018,7 +1022,7 @@ const query = async () => {
       return;
     }
     if (!region_id.value) {
-      if (account.value !== 'huawei') {
+      if (!isHuaweiAccount.value) {
         ElMessage.warning('请选择地域');
         return;
       }
@@ -1046,12 +1050,15 @@ const query = async () => {
     // 构建查询参数 - 后端不进行筛选，只获取原始数据
     const data = {
       account: account.value,
-      region_id: region_id.value,
       id: cbwp_id.value,
       direction: direction.value,
       datetime: datetime.value,
       display_size: Number(display_size.value),
       statistics_approach: statistics_approach.value
+    }
+    // 华为云带宽包不区分地域，按契约不发送 region_id
+    if (!isHuaweiAccount.value) {
+      data.region_id = region_id.value
     }
     
     // 如果有关键词且需要匹配，则添加到参数中

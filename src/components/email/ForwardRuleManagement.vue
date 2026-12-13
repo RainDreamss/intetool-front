@@ -5,18 +5,8 @@
         添加转发规则
       </el-button>
       <div class="filter-box">
-        <el-input
-          v-model="searchKeyword"
-          placeholder="搜索规则名称"
-          clearable
-          @clear="handleSearch"
-          @keyup.enter="handleSearch"
-          style="width: 200px"
-        >
-          <template #prefix>
-            <el-icon><Search /></el-icon>
-          </template>
-        </el-input>
+        <!-- 规则名称搜索框已移除：后端 GET /forward-rules 无 rule_name 过滤参数，原实现提交无效参数、搜索静默失效。
+             待后端补参数后恢复（原实现见 commit 47102e2 历史） -->
         <el-select
           ref="mailboxSelectRef"
           v-model="selectedMailboxId"
@@ -36,7 +26,6 @@
           <el-option label="启用" :value="true" />
           <el-option label="禁用" :value="false" />
         </el-select>
-        <el-button type="primary" @click="handleSearch">搜索</el-button>
       </div>
     </div>
 
@@ -347,7 +336,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
-import { Plus, Search } from '@element-plus/icons-vue'
+import { Plus } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import emailApi from '@/services/emailApi'
 
@@ -362,7 +351,6 @@ const mailboxSelectRef = ref(null)
 const statusSelectRef = ref(null)
 const selectedMailboxId = ref(null)
 const activeFilter = ref(null)
-const searchKeyword = ref('')
 
 const ruleList = ref([])
 const mailboxList = ref([])
@@ -506,10 +494,7 @@ const fetchRules = async () => {
     if (activeFilter.value !== null) {
       params.is_active = activeFilter.value
     }
-    if (searchKeyword.value) {
-      params.rule_name = searchKeyword.value
-    }
-    
+
     const response = await emailApi.getForwardRules(params)
     
     // 为每个转发规则添加序号
@@ -553,11 +538,6 @@ const openCreateDialog = () => {
   }
   
   dialogVisible.value = true
-}
-
-const handleSearch = () => {
-  pagination.page = 1
-  fetchRules()
 }
 
 const openEditDialog = (row) => {
