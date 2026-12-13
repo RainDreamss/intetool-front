@@ -784,12 +784,12 @@ const handleLoginSuccess = () => {
   align-items: center;
   margin-bottom: 24px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #e4e7ed;
+  border-bottom: 1px solid var(--it-border-light);
 }
 
 .management-header h2 {
   margin: 0;
-  color: #303133;
+  color: var(--it-text-primary);
 }
 
 .header-actions {
@@ -803,12 +803,12 @@ const handleLoginSuccess = () => {
   gap: 16px;
   margin-bottom: 24px;
   padding: 20px;
-  background-color: #f5f7fa;
+  background-color: var(--it-bg-soft);
   border-radius: 8px;
 }
 
 .table-section {
-  background-color: #fff;
+  background-color: var(--it-bg-card);
   border-radius: 8px;
   padding: 20px;
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
@@ -822,7 +822,7 @@ const handleLoginSuccess = () => {
 
 .password-result {
   padding: 20px;
-  background-color: #f5f7fa;
+  background-color: var(--it-bg-soft);
   border-radius: 8px;
   line-height: 2;
 }
@@ -832,8 +832,8 @@ const handleLoginSuccess = () => {
 }
 
 :deep(.disabled-row) {
-  background-color: #f5f5f5;
-  color: #999;
+  background-color: var(--it-bg-soft);
+  color: var(--it-text-placeholder);
 }
 
 :deep(.el-table__row) {

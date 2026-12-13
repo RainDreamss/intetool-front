@@ -444,7 +444,7 @@ onMounted(() => {
 .search-bar {
   margin-bottom: 20px;
   padding: 15px;
-  background-color: #f5f7fa;
+  background-color: var(--it-bg-soft);
   border-radius: 4px;
 }
 
@@ -456,7 +456,7 @@ onMounted(() => {
 
 .form-tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--it-text-secondary);
   margin-top: 5px;
 }
 </style>

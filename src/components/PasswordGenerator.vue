@@ -471,13 +471,13 @@ generatePassword()
 
 .password-strength h4 {
   margin-bottom: 12px;
-  color: #303133;
+  color: var(--it-text-primary);
 }
 
 .strength-hint {
   margin-top: 8px;
   font-size: 14px;
-  color: #606266;
+  color: var(--it-text-regular);
 }
 
 /* 密码列表样式 */
@@ -489,9 +489,9 @@ generatePassword()
   max-height: 400px;
   overflow-y: auto;
   padding: 10px;
-  background-color: #ffffff;
+  background-color: var(--it-bg-card);
   border-radius: 8px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--it-border-lighter);
 }
 
 /* 密码项样式 */
@@ -499,8 +499,8 @@ generatePassword()
   display: flex;
   align-items: center;
   padding: 12px;
-  background-color: #f5f7fa;
-  border: 1px solid #e4e7ed;
+  background-color: var(--it-bg-soft);
+  border: 1px solid var(--it-border-light);
   border-radius: 6px;
   transition: all 0.3s ease;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
@@ -508,8 +508,8 @@ generatePassword()
 
 /* 密码项悬停效果 */
 .password-item:hover {
-  background-color: #ecf5ff;
-  border-color: #409eff;
+  background-color: var(--it-color-primary-soft);
+  border-color: var(--it-color-primary);
   box-shadow: 0 2px 8px rgba(64, 158, 255, 0.15);
 }
 
@@ -517,7 +517,7 @@ generatePassword()
 .password-number {
   font-weight: bold;
   margin-right: 8px;
-  color: #606266;
+  color: var(--it-text-regular);
   min-width: 24px;
   text-align: right;
 }
@@ -527,7 +527,7 @@ generatePassword()
   flex: 1;
   word-break: break-all;
   font-size: 14px;
-  color: #303133;
+  color: var(--it-text-primary);
   padding: 0 8px;
 }
 
@@ -542,7 +542,7 @@ generatePassword()
 /* 复制状态提示 */
 .copy-status {
   font-size: 14px;
-  color: #67c23a;
+  color: var(--it-color-success);
   min-width: 120px;
 }
 
@@ -561,7 +561,7 @@ generatePassword()
 
 .chars-label {
   font-size: 12px;
-  color: #606266;
+  color: var(--it-text-regular);
   white-space: nowrap;
 }
 
@@ -573,25 +573,25 @@ generatePassword()
 }
 
 .default-chars-placeholder {
-  background-color: #f5f7fa;
-  border-color: #dcdfe6;
-  color: #909399;
+  background-color: var(--it-bg-soft);
+  border-color: var(--it-border-base);
+  color: var(--it-text-secondary);
   padding: 2px 12px;
   position: relative;
   cursor: help;
 }
 
 .default-chars-placeholder:hover {
-  background-color: #ecf5ff;
-  border-color: #409eff;
-  color: #409eff;
+  background-color: var(--it-color-primary-soft);
+  border-color: var(--it-color-primary);
+  color: var(--it-color-primary);
 }
 
 .hint-text {
   font-size: 11px;
   margin-left: 5px;
   font-family: inherit;
-  color: #909399;
+  color: var(--it-text-secondary);
   cursor: help;
 }
 
@@ -606,7 +606,7 @@ generatePassword()
 }
 
 .info-icon {
-  color: #409EFF;
+  color: var(--it-color-primary);
   font-size: 14px;
   cursor: pointer;
   margin-left: 8px;
@@ -614,7 +614,7 @@ generatePassword()
 
 /* 复制按钮样式优化 */
 .password-item .el-button {
-  color: #909399;
+  color: var(--it-text-secondary);
   transition: color 0.3s ease;
   padding: 0 8px;
 }
@@ -647,7 +647,7 @@ generatePassword()
 }
 
 .password-item:hover .el-button {
-  color: #409eff;
+  color: var(--it-color-primary);
 }
 
 .password-item .el-button:hover {
@@ -784,8 +784,8 @@ generatePassword()
 }
 
 :deep(.el-card__header) {
-  background-color: #fafafa;
-  border-bottom: 1px solid #ebeef5;
+  background-color: var(--it-bg-soft);
+  border-bottom: 1px solid var(--it-border-lighter);
   padding: 18px 20px;
 }
 </style>

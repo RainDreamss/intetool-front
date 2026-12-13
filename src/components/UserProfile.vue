@@ -340,17 +340,17 @@ onMounted(() => {
 .profile-header {
   margin-bottom: 30px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #e4e7ed;
+  border-bottom: 1px solid var(--it-border-light);
 }
 
 .profile-header h2 {
   margin: 0 0 8px 0;
-  color: #303133;
+  color: var(--it-text-primary);
 }
 
 .profile-header p {
   margin: 0;
-  color: #909399;
+  color: var(--it-text-secondary);
   font-size: 14px;
 }
 
@@ -361,7 +361,7 @@ onMounted(() => {
 }
 
 .profile-section {
-  background: #fff;
+  background: var(--it-bg-card);
   border-radius: 8px;
   padding: 24px;
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
@@ -369,11 +369,11 @@ onMounted(() => {
 
 .profile-section h3 {
   margin: 0 0 24px 0;
-  color: #303133;
+  color: var(--it-text-primary);
   font-size: 16px;
   font-weight: 600;
   padding-bottom: 12px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--it-border-lighter);
 }
 
 .profile-form,
@@ -386,7 +386,7 @@ onMounted(() => {
 }
 
 :deep(.el-input.is-disabled .el-input__wrapper) {
-  background-color: #f5f7fa;
+  background-color: var(--it-bg-soft);
 }
 
 @media (max-width: 768px) {

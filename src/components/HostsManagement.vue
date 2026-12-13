@@ -1224,8 +1224,8 @@ const submitConfig = async () => {
 }
 
 :deep(.el-card__header) {
-  background-color: #fafafa;
-  border-bottom: 1px solid #ebeef5;
+  background-color: var(--it-bg-soft);
+  border-bottom: 1px solid var(--it-border-lighter);
 }
 
 /* 表单行布局 */
@@ -1293,7 +1293,7 @@ const submitConfig = async () => {
 /* 复制按钮样式 */
 .copy-icon {
   font-size: 14px;
-  color: #909399;
+  color: var(--it-text-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
   display: inline-block;
@@ -1325,7 +1325,7 @@ const submitConfig = async () => {
 /* 输入提示样式 */
 .input-tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--it-text-secondary);
   margin-top: 8px;
 }
 
@@ -1344,7 +1344,7 @@ const submitConfig = async () => {
 }
 
 .copy-icon:hover {
-  color: #409eff;
+  color: var(--it-color-primary);
   transform: scale(1.2);
 }
 </style>

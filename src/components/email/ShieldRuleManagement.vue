@@ -687,7 +687,7 @@ const handleLoginSuccess = () => {
 
 .form-tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--it-text-secondary);
   margin-top: 4px;
 }
 

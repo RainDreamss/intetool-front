@@ -48,20 +48,20 @@ const goHome = () => {
 .error-code {
   font-size: 96px;
   font-weight: bold;
-  color: #409eff;
+  color: var(--it-color-primary);
   margin-bottom: 20px;
 } 
 
 .error-message {
   font-size: 24px;
   font-weight: 600;
-  color: #303133;
+  color: var(--it-text-primary);
   margin-bottom: 10px;
 }
 
 .error-description {
   font-size: 14px;
-  color: #606266;
+  color: var(--it-text-regular);
   margin-bottom: 30px;
   line-height: 1.6;
 }

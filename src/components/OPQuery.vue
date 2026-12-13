@@ -1818,19 +1818,19 @@ const runDnsCheck = async () => {
 }
 
 .search-card-header:hover .collapse-title {
-  color: #409EFF;
+  color: var(--it-color-primary);
 }
 
 .collapse-icon {
   font-size: 14px;
-  color: #909399;
+  color: var(--it-text-secondary);
   transition: transform 0.2s ease;
 }
 
 .collapse-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--it-text-primary);
   transition: color 0.2s ease;
 }
 
@@ -1845,7 +1845,7 @@ const runDnsCheck = async () => {
 }
 
 .info-icon {
-  color: #409EFF;
+  color: var(--it-color-primary);
   font-size: 14px;
   cursor: pointer;
 }
@@ -1918,12 +1918,12 @@ const runDnsCheck = async () => {
 
 .input-tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--it-text-secondary);
   margin-top: 8px;
 }
 
 .error-text {
-  color: #f56c6c;
+  color: var(--it-color-danger);
 }
 
 .result-section {
@@ -1950,7 +1950,7 @@ const runDnsCheck = async () => {
 
 .dialog-tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--it-text-secondary);
   margin-top: 4px;
 }
 
@@ -2000,7 +2000,7 @@ const runDnsCheck = async () => {
 
 .copy-icon {
   font-size: 14px;
-  color: #909399;
+  color: var(--it-text-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
   display: inline-block !important;
@@ -2049,7 +2049,7 @@ const runDnsCheck = async () => {
 }
 
 .copy-icon:hover {
-  color: #409eff;
+  color: var(--it-color-primary);
   transform: scale(1.2);
 }
 
@@ -2097,7 +2097,7 @@ const runDnsCheck = async () => {
 }
 
 .tooltip-copy:hover {
-  color: #409EFF;
+  color: var(--it-color-primary);
 }
 
 :deep(.no-border-table) {
@@ -2125,7 +2125,7 @@ const runDnsCheck = async () => {
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell) {
-  border-right: 1px solid #ebeef5 !important;
+  border-right: 1px solid var(--it-border-lighter) !important;
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell:last-child) {
@@ -2143,7 +2143,7 @@ const runDnsCheck = async () => {
 /* 节点选择器选项右侧类型标签 */
 .node-option-type {
   float: right;
-  color: #909399;
+  color: var(--it-text-secondary);
   font-size: 12px;
 }
 </style>

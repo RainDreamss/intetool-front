@@ -2160,19 +2160,19 @@ const exportToExcel = () => {
 
 /* 状态样式 */
 .high-usage {
-  color: #f56c6c;
+  color: var(--it-color-danger);
 }
 
 .medium-usage {
-  color: #e6a23c;
+  color: var(--it-color-warning);
 }
 
 .positive {
-  color: #67c23a;
+  color: var(--it-color-success);
 }
 
 .negative {
-  color: #f56c6c;
+  color: var(--it-color-danger);
 }
 
 /* 响应式调整 */
