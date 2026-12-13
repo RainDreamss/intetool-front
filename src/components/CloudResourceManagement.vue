@@ -82,6 +82,17 @@
           :active="activeTab === 'schedule'"
         />
       </el-tab-pane>
+      <!-- 屏蔽管理（后端 591ecff 处置闭环）：全角色可见，写操作按钮在组件内按 admin/oper 显隐 -->
+      <el-tab-pane name="shields" lazy>
+        <template #label>
+          <div class="tab-label"><el-icon><CircleClose /></el-icon><span>屏蔽管理</span></div>
+        </template>
+        <ScanShields
+          :accounts="accounts"
+          :default-account="account"
+          :active="activeTab === 'shields'"
+        />
+      </el-tab-pane>
       <!-- 配置管理仅 admin 可见（profile / 映射表写操作后端也仅 admin） -->
       <el-tab-pane v-if="isAdmin" name="config" lazy>
         <template #label>
@@ -96,13 +107,14 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
-import { Box, Bell, Aim, Setting, Timer } from '@element-plus/icons-vue'
+import { Box, Bell, Aim, Setting, Timer, CircleClose } from '@element-plus/icons-vue'
 import cloudAccountApi from '../services/cloudAccountApi'
 import { useUserStore } from '../stores/userStore'
 import ResourceInventory from './cloud-resource/ResourceInventory.vue'
 import AlarmRulesPanel from './cloud-resource/AlarmRulesPanel.vue'
 import ScanCenter from './cloud-resource/ScanCenter.vue'
 import ScanSchedules from './cloud-resource/ScanSchedules.vue'
+import ScanShields from './cloud-resource/ScanShields.vue'
 import ScanConfig from './cloud-resource/ScanConfig.vue'
 
 const userStore = useUserStore()
@@ -170,7 +182,7 @@ onMounted(() => {
   window.addEventListener('login-success', handleLoginSuccess)
   // 支持 ?tab= 深链（仪表盘「最近扫描未配规则」卡直达扫描检查 Tab）
   const tab = String(route.query.tab || '')
-  const allowed = ['inventory', 'rules', 'scan', 'schedule', 'config']
+  const allowed = ['inventory', 'rules', 'scan', 'schedule', 'shields', 'config']
   if (allowed.includes(tab) && (tab !== 'config' || isAdmin.value)) {
     activeTab.value = tab
   }

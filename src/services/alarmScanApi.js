@@ -40,7 +40,9 @@ const alarmScanApi = {
     })
   },
 
-  // 扫描结果明细（分页外壳）；params: { finding_type?(UNCOVERED/SUSPECTED_COVERED), resource_type?, region?, keyword?, page?, per_page? }
+  // 扫描结果明细（分页外壳）；params: { finding_type?(UNCOVERED/SUSPECTED_COVERED), resource_type?, region?, keyword?, disposition?, page?, per_page? }
+  // disposition: 逗号分隔多值 new/shielded/expired，缺省=后端默认 new,expired（默认隐藏已屏蔽）；
+  // 每行返回 disposition 派生字段（按当前屏蔽状态实时派生，不落 finding 行，见 alarm_scan_api.md §9）
   getFindings(scanId, params = {}) {
     return request({
       url: `/scans/${scanId}/findings`,
@@ -50,7 +52,8 @@ const alarmScanApi = {
   },
 
   // 导出 Excel：文件流不走 JSON 外壳，经 api.js 的 download 通道触发浏览器保存并 resolve 文件名。
-  // params: { finding_type? }；扫描未成功（pending/running/failed）后端 409，前端应提前置灰按钮。
+  // params: { finding_type?, disposition? }；disposition 缺省与列表一致为 new,expired，
+  // 导出应携带列表当前筛选态（所见即所得）；扫描未成功（pending/running/failed）后端 409，前端应提前置灰按钮。
   exportFindings(scanId, params = {}) {
     return download(`/scans/${scanId}/export`, params, '扫描结果.xlsx')
   },
@@ -130,6 +133,52 @@ const alarmScanApi = {
   deleteScanSchedule(id) {
     return request({
       url: `/scan-schedules/${id}`,
+      method: 'delete'
+    })
+  },
+
+  // ---- 扫描屏蔽（后端 591ecff，docs/alarm_scan_api.md §9：处置闭环）----
+  // 屏蔽键 (account_en_name, resource_id)，只服务「真豁免监控」的资源。失效三通道：
+  // 资源释放自动置 released；expires_at 到期派生 expired（不落库，库内 status 仍 active）；
+  // DELETE 置 revoked。GET 全角色，写操作 admin/oper。
+  // 展示一律用 effective_status（active/expired/released/revoked），不要直接用 status
+
+  // params: { account_en_name?, status?(active/expired/released/revoked/all，默认 all), page?, per_page? }
+  getScanShields(params = {}) {
+    return request({
+      url: '/scan-shields',
+      method: 'get',
+      params
+    })
+  },
+
+  // POST = upsert：同 (account, resource_id) 已有记录时无论原状态一律复活（覆盖 reason/expires_at、
+  // 置 active、返回原 id 与 201），「重新屏蔽」直接再 POST，不必先查旧记录。
+  // data: { account_en_name(必填，账号不存在 404), resource_id(必填，须为该账号 active 资产否则 400),
+  //         resource_name?(缺省后端取当前资产名), reason(必填非空), expires_at?(null/缺省=永久，非空须晚于当前) }
+  createScanShield(data) {
+    return request({
+      url: '/scan-shields',
+      method: 'post',
+      data
+    })
+  },
+
+  // data: { reason?, expires_at?, resource_name? } 至少提供一个，否则 400；
+  // expires_at 显式 null=转永久；reason 显式 null 视为未提供（NOT NULL 列）；resource_name 显式 null=清空快照。
+  // 仅 active 行可改（含派生 expired）；released/revoked → 400，引导走 POST 复活
+  updateScanShield(id, data) {
+    return request({
+      url: `/scan-shields/${id}`,
+      method: 'put',
+      data
+    })
+  },
+
+  // 手动解除（软删置 revoked，行保留供审计与复活；重复 DELETE 幂等 200）；资源立即回到 findings 的 new 态
+  deleteScanShield(id) {
+    return request({
+      url: `/scan-shields/${id}`,
       method: 'delete'
     })
   },

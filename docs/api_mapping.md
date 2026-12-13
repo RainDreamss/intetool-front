@@ -2,7 +2,7 @@
 
 > 本表是前端侧的调用索引，不是接口契约。请求参数、响应字段、错误码一律以 [后端 docs/README.md](https://github.com/RainDreamss/intetool-backend/blob/main/docs/README.md) 全量速查表与各 `*_api.md` 为准，本仓库不复制后端文档。
 >
-> 生成方式：穷举 `src/services/*.js` 中全部请求定义（13 个业务 service，`api.js` 为共享 axios 实例不计，共 92 个请求定义），与后端 `app/routes/*.py` 实际注册路由逐条比对，并 grep 全部组件确认每个方法的真实调用方。
+> 生成方式：穷举 `src/services/*.js` 中全部请求定义（13 个业务 service，`api.js` 为共享 axios 实例不计，共 96 个请求定义），与后端 `app/routes/*.py` 实际注册路由逐条比对，并 grep 全部组件确认每个方法的真实调用方。
 > 对齐范围：路径 + HTTP 方法是否存在 + 有无调用方；字段级对齐（入参/出参/分页/错误码）以后端文档为准，不在本表展开。
 > 后端存在而前端未调用的路由（各模块单资源 GET、`/health`、`/consul/reloadconf` 等）在各节就近标注，不计入本表。
 
@@ -214,8 +214,14 @@
 | POST | `/scan-schedules` | ✅ 🔑 admin/oper | `createScanSchedule` | ScanSchedules.vue |
 | PUT | `/scan-schedules/{id}` | ✅ 🔑 admin/oper | `updateScanSchedule` | ScanSchedules.vue（表格启用开关单字段 + 编辑对话框） |
 | DELETE | `/scan-schedules/{id}` | ✅ 🔑 admin/oper | `deleteScanSchedule` | ScanSchedules.vue |
+| GET | `/scan-shields` | ✅ 🔑 | `getScanShields` | cloud-resource/ScanShields.vue、ScanCenter.vue（行内编辑/解除前定位屏蔽行） |
+| POST | `/scan-shields` | ✅ 🔑 admin/oper | `createScanShield` | cloud-resource/ShieldDialog.vue（ScanCenter 行内与 ScanShields 共用） |
+| PUT | `/scan-shields/{id}` | ✅ 🔑 admin/oper | `updateScanShield` | ShieldDialog.vue |
+| DELETE | `/scan-shields/{id}` | ✅ 🔑 admin/oper | `deleteScanShield` | ScanCenter.vue、ScanShields.vue |
 
-调用方均在 `src/components/cloud-resource/`，由 CloudResourceManagement.vue（路由 `/cloud-resources`）以 5 个 Tab 装配：资产清单、告警规则、扫描检查、定时计划、配置管理（配置管理仅 admin；定时计划全角色可见、写操作按钮 admin/oper 显隐）。scope 三模式：all / filtered（存条件不存 id）/ selected（≤1000，跨页勾选由资产清单 Tab 的 reserve-selection 攒 id）；stats 口径守恒：total_filtered = covered_instance + covered_all + whitelisted + uncovered + suspected_covered。导出在扫描未成功时前端置灰（后端 409 兜底）。`GET /alarm-ns-type-map` 外壳为 `data.items`（不分页列表，无 pagination 字段）。
+调用方均在 `src/components/cloud-resource/`，由 CloudResourceManagement.vue（路由 `/cloud-resources`）以 6 个 Tab 装配：资产清单、告警规则、扫描检查、定时计划、屏蔽管理、配置管理（配置管理仅 admin；定时计划与屏蔽管理全角色可见、写操作按钮 admin/oper 显隐）。scope 三模式：all / filtered（存条件不存 id）/ selected（≤1000，跨页勾选由资产清单 Tab 的 reserve-selection 攒 id）；stats 口径守恒：total_filtered = covered_instance + covered_all + whitelisted + uncovered + suspected_covered。导出在扫描未成功时前端置灰（后端 409 兜底）。`GET /alarm-ns-type-map` 外壳为 `data.items`（不分页列表，无 pagination 字段）。
+
+处置闭环 `/scan-shields`（§9）：屏蔽键为 (account_en_name, resource_id)，只服务「真豁免监控」的资源。POST 为 upsert 语义：同键已有记录时无论原状态（active/released/revoked）一律复活并返回原 id 与 201，「重新屏蔽」直接再 POST 即可。展示一律用 `effective_status`（active/expired/released/revoked）而非 `status`：「已到期」是派生态不落库（expired 行库内 status 仍 active）。PUT 仅 active 行可改，released/revoked 返回 400 引导走 POST 复活；`expires_at` 显式 null=转永久、`reason` 显式 null 视为未提供。失效三通道：资源释放自动 released（扫描 worker 判定前置）、到期派生 expired 重新浮出复核、手动 DELETE 置 revoked（软删留审计，幂等）。findings 行带读取侧派生的 `disposition`（new/shielded/expired），列表与导出的 `disposition` 参数缺省均为 `new,expired`（默认隐藏已屏蔽），前端筛选器显式传同值并让导出携带当前筛选态（所见即所得）；扫描详情的 `disposition_summary` 三桶实时派生、仅详情响应携带（列表行没有），ScanCenter 渲染最近扫描后需补拉一次 `getScan`。findings 行不带 shield id：ScanCenter 行内编辑/解除前先按 `account_en_name + status=active` 查屏蔽列表定位行。ShieldDialog 为 ScanCenter 行内与「屏蔽管理」Tab 共用对话框（create=POST / edit=PUT）。
 
 定时扫描计划 `/scan-schedules`：每账号最多一条，同账号重复 409。计划不是任务：调度器 tick 固定 60s 粒度，到期以计划创建人身份发起普通扫描（与手动 `POST /scans` 同管线，进度/取消/导出/历史全复用）。到期语义：`last_run_at` 为空即视为到期，启用状态下新建后约 1 分钟内首次触发（创建对话框有文案警示）。`last_status` 三态前端徽标：`triggered` 绿「已触发」/ `skipped_in_flight` 灰「跳过 · 扫描运行中」（正常现象非错误）/ `error` 红「失败」+ tooltip 展示 `last_error` 与引导「请先完成资产与规则同步」；`null` 显示「尚未触发」。PUT 语义：`profile_id`/`scope` 显式 null=恢复自动解析/默认范围，`enabled`/`interval_minutes` 显式 null 视为未提供。前端 v1 收窄两处：不做 scope 编辑（创建不传走默认全量，编辑不提交保持原值）；间隔默认 1440 分钟（运维习惯：监控扫描一般 1 天）。单条 `GET /scan-schedules/{id}` 前端无调用方，未封装。
 

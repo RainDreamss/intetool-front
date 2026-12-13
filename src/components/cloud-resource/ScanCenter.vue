@@ -254,6 +254,40 @@
             </template>
           </div>
 
+          <!-- 处置状态三桶（alarm_scan_api.md §2 additive）：按当前屏蔽实时派生，
+               覆盖全部 findings（不区分未配/疑似两类），不写回扫描时点 stats -->
+          <div v-if="dispositionSummary" class="disposition-section">
+            <div class="disposition-title">处置状态</div>
+            <div class="stats-grid disposition-grid">
+              <div class="it-stat-card">
+                <div>
+                  <div class="it-stat-value">{{ dispositionSummary.new ?? '-' }}</div>
+                  <div class="it-stat-label">待处置</div>
+                </div>
+              </div>
+              <div class="it-stat-card">
+                <div>
+                  <div class="it-stat-value">{{ dispositionSummary.shielded ?? '-' }}</div>
+                  <div class="it-stat-label">已屏蔽</div>
+                </div>
+              </div>
+              <div class="it-stat-card" :class="{ 'disposition-alert': (dispositionSummary.expired ?? 0) > 0 }">
+                <div>
+                  <div class="it-stat-value" :class="{ 'stat-warning': (dispositionSummary.expired ?? 0) > 0 }">
+                    {{ dispositionSummary.expired ?? '-' }}
+                  </div>
+                  <div class="it-stat-label">到期复核</div>
+                </div>
+              </div>
+            </div>
+            <div class="stats-note">
+              处置状态按当前屏蔽实时派生（屏蔽作用在读取侧，历史扫描同样重新派生），不改写扫描时点统计
+              <template v-if="(dispositionSummary.expired ?? 0) > 0"> ·
+                <span class="stat-warning">有 {{ dispositionSummary.expired }} 个资源的屏蔽已到期，请复核是否继续豁免</span>
+              </template>
+            </div>
+          </div>
+
           <div v-if="uncoveredTypeRows.length" class="chart-box">
             <div class="chart-title">未配规则资源类型分布</div>
             <v-chart :option="uncoveredChartOption" autoresize class="chart" />
@@ -272,6 +306,13 @@
           </el-tabs>
 
           <div class="filter-bar">
+            <!-- 处置视图筛选：缺省与后端默认一致（new,expired，隐藏已屏蔽）；导出携带同一筛选态 -->
+            <el-select v-model="fDisposition" class="filter-disposition" @change="handleFindingSearch">
+              <el-option label="待处置 + 到期（默认）" value="new,expired" />
+              <el-option label="全部" value="new,shielded,expired" />
+              <el-option label="仅看已屏蔽" value="shielded" />
+              <el-option label="仅看到期复核" value="expired" />
+            </el-select>
             <el-select
               v-model="fFilters.resource_type"
               placeholder="资源类型"
@@ -322,6 +363,40 @@
             </el-table-column>
             <el-table-column label="地域" width="130">
               <template #default="{ row }">{{ row.region || '-' }}</template>
+            </el-table-column>
+            <el-table-column label="处置" width="110">
+              <template #default="{ row }">
+                <el-tooltip
+                  v-if="row.disposition === 'expired'"
+                  content="该资源的屏蔽已到期，重新浮出待复核：可续期恢复屏蔽，或解除屏蔽回到待处置"
+                  placement="top"
+                >
+                  <el-tag size="small" type="warning" effect="light">到期待复核</el-tag>
+                </el-tooltip>
+                <el-tag v-else-if="row.disposition === 'shielded'" size="small" type="info" effect="plain">
+                  已屏蔽
+                </el-tag>
+                <span v-else class="disposition-none">-</span>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="canShield" label="操作" width="130" fixed="right">
+              <template #default="{ row }">
+                <el-button
+                  v-if="row.disposition === 'new'"
+                  size="small"
+                  text
+                  type="primary"
+                  @click="openShieldCreate(row)"
+                >
+                  屏蔽
+                </el-button>
+                <template v-else>
+                  <el-button size="small" text type="primary" @click="openShieldEdit(row)">
+                    {{ row.disposition === 'expired' ? '续期' : '编辑' }}
+                  </el-button>
+                  <el-button size="small" text type="danger" @click="handleUnshield(row)">解除</el-button>
+                </template>
+              </template>
             </el-table-column>
             <template #empty>
               <el-empty :image-size="72" description="没有符合筛选条件的发现项" />
@@ -394,12 +469,21 @@
         />
       </div>
     </el-drawer>
+
+    <!-- 行内屏蔽对话框：new 行 create 走 POST（upsert）；expired/shielded 行先查屏蔽行再 edit 走 PUT -->
+    <ShieldDialog
+      v-model="shieldDialogVisible"
+      :mode="shieldDialogMode"
+      :prefill="shieldPrefill"
+      :shield-row="shieldRow"
+      @success="handleShieldSuccess"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { VideoPlay, Clock, Download } from '@element-plus/icons-vue'
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
@@ -414,6 +498,7 @@ import { themeState } from '../../utils/theme'
 import { chartThemeColors } from '../../utils/chartTheme'
 import { useUserStore } from '../../stores/userStore'
 import TaskStatusTag from './TaskStatusTag.vue'
+import ShieldDialog from './ShieldDialog.vue'
 
 use([CanvasRenderer, BarChart, TooltipComponent, GridComponent])
 
@@ -433,6 +518,8 @@ const userStore = useUserStore()
 const canWrite = computed(() =>
   (userStore.isAdmin || userStore.isOperator) && props.canOperateProvider
 )
+// 屏蔽是平台内部数据操作（不调云 API），不受厂商限制，仅要求 admin/oper（后端同口径校验）
+const canShield = computed(() => userStore.isAdmin || userStore.isOperator)
 
 const fmtTime = (v) => (v ? new Date(v).toLocaleString('zh-CN') : '-')
 
@@ -606,14 +693,31 @@ const initViewScan = async () => {
       return
     }
     activeScan.value = latest
-    if (latest.status === 'success' || latest.status === 'partial') loadFindings()
+    if (latest.status === 'success' || latest.status === 'partial') {
+      loadFindings()
+      refreshScanDetail()
+    }
   } catch (error) {
     console.error('加载最近扫描失败:', error)
   }
 }
 
+// 列表行不含 disposition_summary（仅扫描详情有）：进页面渲染最近扫描后补拉一次详情；
+// 轮询路径（poller fetchTask=getScan）拿到的本就是详情行，无需补
+const refreshScanDetail = async () => {
+  if (!activeScan.value?.id) return
+  try {
+    const res = await alarmScanApi.getScan(activeScan.value.id)
+    activeScan.value = res.data
+  } catch (error) {
+    console.error('刷新扫描详情失败:', error)
+  }
+}
+
 // ---- 结果统计与图表 ----
 const stats = computed(() => activeScan.value?.stats || null)
+// 三桶处置摘要仅在扫描详情响应中（列表行不含），由 refreshScanDetail 补拉
+const dispositionSummary = computed(() => activeScan.value?.disposition_summary || null)
 const canExport = computed(() =>
   ['success', 'partial'].includes(activeScan.value?.status)
 )
@@ -653,6 +757,8 @@ const fPage = ref(1)
 const fPerPage = ref(20)
 const fTotal = ref(0)
 const fFilters = reactive({ resource_type: '', region: '', keyword: '' })
+// 处置视图筛选（逗号分隔多值）；缺省与后端默认一致：new,expired（隐藏已屏蔽）
+const fDisposition = ref('new,expired')
 
 const findingTypeOptions = computed(() => {
   const byType = findingTab.value === 'UNCOVERED'
@@ -670,6 +776,8 @@ const loadFindings = async () => {
       resource_type: fFilters.resource_type || undefined,
       region: fFilters.region || undefined,
       keyword: fFilters.keyword.trim() || undefined,
+      // 显式传 disposition（值与后端缺省一致），保证列表与导出的筛选态可见、可复现
+      disposition: fDisposition.value,
       page: fPage.value,
       per_page: fPerPage.value
     })
@@ -702,6 +810,90 @@ const handleFindingSizeChange = () => {
   loadFindings()
 }
 
+// ---- 行内屏蔽操作（alarm_scan_api.md §9 处置闭环）----
+// findings 行不带 shield id：编辑/解除需先按账号查屏蔽列表定位行。
+// 「已到期」不落库（expired 行库内 status 仍 active），所以 status=active 过滤能同时查到 shielded 与 expired 行
+const shieldDialogVisible = ref(false)
+const shieldDialogMode = ref('create')
+const shieldPrefill = ref({})
+const shieldRow = ref(null)
+const shieldLocating = ref(false)
+
+const findShieldRow = async (resourceId) => {
+  // 单账号 active 屏蔽规模有限，单页 100 足够；查不到说明状态刚变化，由调用方兜底刷新
+  const res = await alarmScanApi.getScanShields({
+    account_en_name: props.account,
+    status: 'active',
+    per_page: 100
+  })
+  return (res.data.items || []).find(item => item.resource_id === resourceId) || null
+}
+
+const openShieldCreate = (row) => {
+  shieldDialogMode.value = 'create'
+  shieldPrefill.value = {
+    account_en_name: props.account,
+    resource_id: row.resource_id,
+    resource_name: row.resource_name || ''
+  }
+  shieldRow.value = null
+  shieldDialogVisible.value = true
+}
+
+const openShieldEdit = async (row) => {
+  if (shieldLocating.value) return
+  shieldLocating.value = true
+  try {
+    const shield = await findShieldRow(row.resource_id)
+    if (shield) {
+      shieldDialogMode.value = 'edit'
+      shieldRow.value = shield
+      shieldPrefill.value = {}
+      shieldDialogVisible.value = true
+    } else {
+      ElMessage.info('该资源的屏蔽记录已变化，已刷新列表')
+      handleShieldSuccess()
+    }
+  } catch (error) {
+    console.error('查询屏蔽记录失败:', error)
+  } finally {
+    shieldLocating.value = false
+  }
+}
+
+const handleUnshield = async (row) => {
+  if (shieldLocating.value) return
+  shieldLocating.value = true
+  try {
+    const shield = await findShieldRow(row.resource_id)
+    if (!shield) {
+      ElMessage.info('该资源的屏蔽记录已变化，已刷新列表')
+      handleShieldSuccess()
+      return
+    }
+    await ElMessageBox.confirm(
+      `确定解除资源 "${row.resource_id}" 的屏蔽吗？解除后该资源立即回到待处置列表。`,
+      '确认解除',
+      { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+    )
+    await alarmScanApi.deleteScanShield(shield.id)
+    ElMessage.success('已解除')
+    handleShieldSuccess()
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('解除屏蔽失败:', error)
+    }
+  } finally {
+    shieldLocating.value = false
+  }
+}
+
+// 屏蔽增删改后：findings 的 disposition 与详情三桶摘要都是读取侧派生，两处都要刷新
+const handleShieldSuccess = () => {
+  loadFindings()
+  refreshScanDetail()
+}
+
 // 两个 Tab 的类型分布不同，切换时清掉筛选避免带着失效条件查询
 watch(findingTab, () => {
   fFilters.resource_type = ''
@@ -718,10 +910,10 @@ const handleExport = async (findingType) => {
   if (!activeScan.value) return
   exporting.value = true
   try {
-    const filename = await alarmScanApi.exportFindings(
-      activeScan.value.id,
-      findingType ? { finding_type: findingType } : {}
-    )
+    // 导出携带列表当前 disposition 筛选态（所见即所得；后端同名参数、缺省一致）
+    const params = { disposition: fDisposition.value }
+    if (findingType) params.finding_type = findingType
+    const filename = await alarmScanApi.exportFindings(activeScan.value.id, params)
     ElMessage.success(`已导出：${filename}`)
   } catch (error) {
     // 409（扫描未成功）等提示已由拦截器弹出
@@ -795,6 +987,11 @@ watch(() => props.active, (val) => {
     loadSummary()
     loadRulePrereq()
     loadProfiles()
+    // 屏蔽可能在「屏蔽管理」Tab 被增删改：切回时同步刷新 findings 与三桶摘要
+    if (canExport.value && activeScan.value) {
+      loadFindings()
+      refreshScanDetail()
+    }
   }
 })
 
@@ -812,6 +1009,7 @@ watch(() => props.account, (val, old) => {
   fFilters.resource_type = ''
   fFilters.region = ''
   fFilters.keyword = ''
+  fDisposition.value = 'new,expired'
   fPage.value = 1
   findingTab.value = 'UNCOVERED'
   summary.value = null
@@ -985,6 +1183,30 @@ onUnmounted(() => poller.stop())
   font-size: var(--it-font-caption);
   color: var(--it-text-secondary);
   margin-bottom: var(--it-space-lg);
+}
+
+.disposition-section {
+  margin-top: var(--it-space-lg);
+}
+
+.disposition-title {
+  font-size: var(--it-font-body);
+  font-weight: 600;
+  color: var(--it-text-primary);
+  margin-bottom: var(--it-space-md);
+}
+
+/* 三桶卡不需要六卡的满宽铺开，限宽避免大屏幕上被拉得过长 */
+.disposition-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 220px));
+}
+
+.disposition-alert {
+  border-color: var(--it-color-warning);
+}
+
+.disposition-none {
+  color: var(--it-text-secondary);
 }
 
 .chart-box {
