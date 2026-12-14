@@ -15,7 +15,8 @@ const alarmScanApi = {
     })
   },
 
-  // 扫描历史（分页外壳）；params: { account?, page?, per_page? }
+  // 扫描历史（分页外壳）；params: { account?, status?, page?, per_page? }
+  // status 单值过滤 pending/running/success/failed（后端 1583314，空串等价不传，非法值 400）
   getScans(params = {}) {
     return request({
       url: '/scans',

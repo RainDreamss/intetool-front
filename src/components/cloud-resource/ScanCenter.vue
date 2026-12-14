@@ -559,9 +559,9 @@ const loadSummary = async () => {
 // 规则前置 = 最近一次 status=success 的同步（规则数据整替更新，failed 不清空旧数据）
 const loadRulePrereq = async () => {
   try {
-    const res = await alarmRuleApi.getSyncs({ account: props.account, per_page: 100 })
-    // 后端无 status 过滤参数，取单页内最近 success 记录，100 条内无 success 会误判为无成功同步（缓解措施，根治需后端加过滤参数）
-    rulePrereq.value = (res.data.items || []).find(item => item.status === 'success') || null
+    // 后端 1583314 起支持 status 过滤，直接取最近一条 success（旧「单页 100 条内找」的缓解措施已移除）
+    const res = await alarmRuleApi.getSyncs({ account: props.account, status: 'success', per_page: 1 })
+    rulePrereq.value = res.data.items?.[0] || null
   } catch (error) {
     console.error('加载规则同步记录失败:', error)
     rulePrereq.value = null
@@ -625,10 +625,11 @@ const activeScan = ref(null) // 当前展示的扫描任务行（含终态 stats
 const findings = ref([])
 const findingsLoading = ref(false)
 
+// 扫描 status 枚举仅 pending/running/success/failed（alarm_scan_api.md §2，partial 只有资产同步任务有）
 const handleTerminal = (row) => {
   activeScan.value = row
-  if (row.status === 'success') ElMessage.success('扫描完成')
-  if (row.status === 'success' || row.status === 'partial') {
+  if (row.status === 'success') {
+    ElMessage.success('扫描完成')
     fPage.value = 1
     loadFindings()
   }
@@ -693,7 +694,7 @@ const initViewScan = async () => {
       return
     }
     activeScan.value = latest
-    if (latest.status === 'success' || latest.status === 'partial') {
+    if (latest.status === 'success') {
       loadFindings()
       refreshScanDetail()
     }
@@ -718,9 +719,8 @@ const refreshScanDetail = async () => {
 const stats = computed(() => activeScan.value?.stats || null)
 // 三桶处置摘要仅在扫描详情响应中（列表行不含），由 refreshScanDetail 补拉
 const dispositionSummary = computed(() => activeScan.value?.disposition_summary || null)
-const canExport = computed(() =>
-  ['success', 'partial'].includes(activeScan.value?.status)
-)
+// 导出口径与后端一致：仅 success 可导，其余 409（alarm_scan_api.md §2）
+const canExport = computed(() => activeScan.value?.status === 'success')
 
 const tc = computed(() => chartThemeColors(themeState.mode))
 const uncoveredTypeRows = computed(() => {
@@ -820,13 +820,17 @@ const shieldRow = ref(null)
 const shieldLocating = ref(false)
 
 const findShieldRow = async (resourceId) => {
-  // 单账号 active 屏蔽规模有限，单页 100 足够；查不到说明状态刚变化，由调用方兜底刷新
+  // 必须查 status=all：列表过滤按派生状态，「到期待复核」行（库内仍 active）会被 active 过滤排除，
+  // 而行内「续期/解除」恰恰主要服务到期行。屏蔽键 (account, resource_id) 唯一且 upsert 复用同一行，
+  // 按 resource_id 匹配安全；单账号行数 ≤ 豁免资源数，单页 100 足够
   const res = await alarmScanApi.getScanShields({
     account_en_name: props.account,
-    status: 'active',
+    status: 'all',
     per_page: 100
   })
-  return (res.data.items || []).find(item => item.resource_id === resourceId) || null
+  const row = (res.data.items || []).find(item => item.resource_id === resourceId) || null
+  // 已释放/已撤销（他处刚操作过的竞态）视为未找到，走调用方的刷新兜底
+  return row && ['active', 'expired'].includes(row.effective_status || row.status) ? row : null
 }
 
 const openShieldCreate = (row) => {
@@ -965,7 +969,7 @@ const viewScan = async (scanId) => {
     fFilters.keyword = ''
     fPage.value = 1
     findingTab.value = 'UNCOVERED'
-    if (['success', 'partial'].includes(res.data?.status)) loadFindings()
+    if (res.data?.status === 'success') loadFindings()
     else findings.value = []
   } catch (error) {
     console.error('加载扫描详情失败:', error)

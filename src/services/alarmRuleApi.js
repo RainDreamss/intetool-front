@@ -14,7 +14,8 @@ const alarmRuleApi = {
     })
   },
 
-  // 同步历史（分页外壳）；params: { account?, page?, per_page? }
+  // 同步历史（分页外壳）；params: { account?, status?, page?, per_page? }
+  // status 单值过滤 pending/running/success/failed（后端 1583314，空串等价不传，非法值 400）
   getSyncs(params = {}) {
     return request({
       url: '/alarm-rules/syncs',
