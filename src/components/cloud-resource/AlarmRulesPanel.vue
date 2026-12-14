@@ -64,12 +64,17 @@
 
     <!-- 筛选栏：namespace 精确匹配 / keyword 模糊匹配 / enabled 启停 -->
     <div class="filter-bar">
-      <el-input
+      <!-- namespace 候选来自列表响应累积（后端无聚合接口），开 allow-create 保留手输精确匹配 -->
+      <el-select
         v-model="filters.namespace"
-        placeholder="命名空间（精确匹配）"
+        placeholder="命名空间（可选现存值或输入）"
+        filterable
+        allow-create
         clearable
         class="filter-namespace"
-      />
+      >
+        <el-option v-for="ns in namespaceOptions" :key="ns" :label="ns" :value="ns" />
+      </el-select>
       <el-input
         v-model="filters.keyword"
         placeholder="规则 ID / 名称关键字"
@@ -260,6 +265,15 @@ const filters = reactive({
   enabled: ''
 })
 
+// namespace 筛选候选：后端无聚合接口，改为从每次列表响应累积去重（不额外发请求）。
+// 带 namespace 过滤的响应只含该值，故用 Set 跨请求累积；换账号时清空（namespace 属账号维度）
+const seenNamespaces = new Set()
+const namespaceOptions = ref([])
+const collectNamespaceOptions = () => {
+  for (const r of rules.value) if (r.namespace) seenNamespaces.add(r.namespace)
+  namespaceOptions.value = Array.from(seenNamespaces).sort((a, b) => a.localeCompare(b))
+}
+
 const loadRules = async () => {
   if (!props.account) return
   listLoading.value = true
@@ -275,6 +289,7 @@ const loadRules = async () => {
     })
     rules.value = res.data.items || []
     total.value = res.data.pagination?.total ?? 0
+    collectNamespaceOptions()
   } catch (error) {
     // 用户提示已由 api.js 拦截器统一弹出，这里只做状态清理
     console.error('加载告警规则失败:', error)
@@ -432,6 +447,8 @@ watch(() => props.account, (val, old) => {
   filters.namespace = ''
   filters.keyword = ''
   filters.enabled = ''
+  seenNamespaces.clear()
+  namespaceOptions.value = []
   loadAll()
 })
 
