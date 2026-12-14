@@ -14,6 +14,18 @@ module.exports = defineConfig({
   productionSourceMap: false,
   // 开发服务器配置：代理解决 CORS 跨域问题
   devServer: {
+    // dev overlay 过滤良性浏览器错误（仅影响开发态全屏红报错，生产无此机制）：
+    // ResizeObserver loop 通知 = resize 回调引发的布局变化单帧内未派发完，浏览器下一帧
+    // 自动补发，功能不受影响；element-plus 表格/Tab 显隐切换（尤其含固定列）时高发。
+    // 其余运行时错误照常弹 overlay，不要扩大过滤范围。
+    client: {
+      overlay: {
+        runtimeErrors: (error) => {
+          const benign = /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)\.?$/
+          return !benign.test(error?.message || '')
+        }
+      }
+    },
     proxy: {
       // pathRewrite 沿用历史写法（替换目标无前导斜杠），实网验证可用。
       // 看着像笔误但不要顺手「修正」：改动前先跑通一次真实请求，见 docs/development.md 第二节。
