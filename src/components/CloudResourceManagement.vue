@@ -46,6 +46,7 @@
           :provider="provider"
           :can-operate-provider="canOperateProvider"
           @selection-change="handleSelectionChange"
+          @scan-with-filters="handleScanWithFilters"
         />
       </el-tab-pane>
       <el-tab-pane name="rules" lazy>
@@ -67,8 +68,10 @@
           :provider="provider"
           :can-operate-provider="canOperateProvider"
           :selected-resource-ids="selectedResourceIds"
+          :scope-draft="scanScopeDraft"
           :active="activeTab === 'scan'"
           @goto-tab="(name) => (activeTab = name)"
+          @draft-consumed="scanScopeDraft = null"
         />
       </el-tab-pane>
       <!-- 定时计划（后端 cd069e5）：全角色可见，写操作按钮在组件内按 admin/oper 显隐 -->
@@ -179,9 +182,17 @@ const handleSelectionChange = (ids) => {
   selectedResourceIds.value = ids
 }
 
-// 切换账号后旧勾选全部失效（资源归属旧账号）
+// 清单「按当前筛选扫描」的草稿：切到扫描检查 Tab 后由 ScanCenter 消费并回清
+const scanScopeDraft = ref(null)
+const handleScanWithFilters = (draft) => {
+  scanScopeDraft.value = draft
+  activeTab.value = 'scan'
+}
+
+// 切换账号后旧勾选全部失效（资源归属旧账号），未消费的筛选草稿同理
 watch(account, () => {
   selectedResourceIds.value = []
+  scanScopeDraft.value = null
 })
 
 // 登录成功后重新拉账号（全局事件约定，同 SharedBandwidth）

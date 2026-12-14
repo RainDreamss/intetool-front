@@ -508,11 +508,13 @@ const props = defineProps({
   canOperateProvider: { type: Boolean, default: false },
   // 资产清单 Tab 的跨 Tab 勾选（父组件持有，切账号时由父组件清空）
   selectedResourceIds: { type: Array, default: () => [] },
+  // 资产清单「按当前筛选扫描」带入的 filtered 范围草稿（父组件持有，消费后清空）
+  scopeDraft: { type: Object, default: null },
   // 本 Tab 是否处于激活态：Tab 面板常驻（lazy 挂载后不销毁），
   // 激活时轻量重载前置状态与 profile 列表，避免在别处新建/同步后这里显示陈旧数据
   active: { type: Boolean, default: false }
 })
-const emit = defineEmits(['goto-tab'])
+const emit = defineEmits(['goto-tab', 'draft-consumed'])
 
 const userStore = useUserStore()
 const canWrite = computed(() =>
@@ -573,6 +575,19 @@ const profiles = ref([])
 const profileId = ref(null)
 const scopeMode = ref('all')
 const filteredForm = reactive({ resource_types: [], regions: [], keyword: '' })
+
+// 消费资产清单带入的筛选草稿：切到 filtered 模式并填表。
+// immediate 必须开——scan 是 lazy pane，草稿往往在本组件挂载前就已就位。
+// 扫描候选恒为活跃资产（dao 硬条件），清单 status 筛选无对应 scope 条件，丢弃时提示
+watch(() => props.scopeDraft, (draft) => {
+  if (!draft) return
+  scopeMode.value = 'filtered'
+  filteredForm.resource_types = [...(draft.resource_types || [])]
+  filteredForm.regions = [...(draft.regions || [])]
+  filteredForm.keyword = draft.keyword || ''
+  if (draft.droppedStatus) ElMessage.warning('扫描范围恒为活跃资产，清单当前的状态筛选不带入')
+  emit('draft-consumed')
+}, { immediate: true })
 
 const loadProfiles = async () => {
   if (!props.provider) {

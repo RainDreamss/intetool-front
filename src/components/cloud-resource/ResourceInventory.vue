@@ -134,6 +134,7 @@
       />
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
+      <el-button type="success" plain @click="handleScanWithFilters">按当前筛选扫描</el-button>
     </div>
 
     <el-table
@@ -285,7 +286,7 @@ const props = defineProps({
   provider: { type: String, default: '' },
   canOperateProvider: { type: Boolean, default: false }
 })
-const emit = defineEmits(['selection-change'])
+const emit = defineEmits(['selection-change', 'scan-with-filters'])
 
 const userStore = useUserStore()
 // 写操作 = 角色（admin/oper）且厂商受支持；真实校验在后端，这里只做 UI 显隐/禁用
@@ -464,6 +465,18 @@ const handleReset = () => {
   filters.keyword = ''
   filters.status = 'active'
   reloadWithFilters()
+}
+
+// 「按当前筛选扫描」：把清单当前筛选作为 filtered 范围草稿交给扫描检查 Tab，
+// 万级资源不用逐页勾选。status 无对应 scope 条件（扫描候选恒为 active），
+// 当前不是「活跃资产」默认值时标记丢弃，由 ScanCenter 提示
+const handleScanWithFilters = () => {
+  emit('scan-with-filters', {
+    resource_types: [...filters.resource_types],
+    regions: [...filters.regions],
+    keyword: filters.keyword.trim(),
+    droppedStatus: filters.status !== 'active'
+  })
 }
 
 const handleSizeChange = () => {
