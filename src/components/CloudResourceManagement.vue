@@ -134,9 +134,20 @@ const PROVIDER_LABELS = {
 const accounts = ref([]) // { value: en_name, label: cn_name, cloud_provider }
 const accountsLoading = ref(false)
 const account = ref('')
-const activeTab = ref('inventory')
 // 资产清单 Tab 的勾选跨 Tab 共享：扫描检查的「按勾选资源」模式直接消费
 const selectedResourceIds = ref([])
+
+// 支持 ?tab= 深链（仪表盘「最近扫描未配规则」卡直达扫描检查 Tab）。
+// 必须在 setup 期定值而非 onMounted：lazy pane 会先渲染初始 activeTab 再切换，
+// 深链进入其他 Tab 时 inventory 也会被挂载，白发一轮资产接口并触发
+// ECharts「容器零尺寸」告警（图表随不可见 pane 初始化）
+const ALLOWED_TABS = ['inventory', 'rules', 'scan', 'schedule', 'shields', 'config']
+const initialTab = String(route.query.tab || '')
+const activeTab = ref(
+  ALLOWED_TABS.includes(initialTab) && (initialTab !== 'config' || isAdmin.value)
+    ? initialTab
+    : 'inventory'
+)
 
 const provider = computed(() => accounts.value.find(item => item.value === account.value)?.cloud_provider || '')
 const canOperateProvider = computed(() => SUPPORTED_PROVIDERS.includes(provider.value))
@@ -180,12 +191,6 @@ const handleLoginSuccess = () => {
 
 onMounted(() => {
   window.addEventListener('login-success', handleLoginSuccess)
-  // 支持 ?tab= 深链（仪表盘「最近扫描未配规则」卡直达扫描检查 Tab）
-  const tab = String(route.query.tab || '')
-  const allowed = ['inventory', 'rules', 'scan', 'schedule', 'shields', 'config']
-  if (allowed.includes(tab) && (tab !== 'config' || isAdmin.value)) {
-    activeTab.value = tab
-  }
   fetchAccounts()
 })
 
