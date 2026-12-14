@@ -14,6 +14,7 @@ import OPQuery from '../components/OPQuery.vue'
 import CloudAccountManagement from '../components/CloudAccountManagement.vue'
 import RamUserQuery from '../components/RamUserQuery.vue'
 import CloudResourceManagement from '../components/CloudResourceManagement.vue'
+import SmtpSettingsManagement from '../components/SmtpSettingsManagement.vue'
 import NotFound from '../components/NotFound.vue'
 
 // 路由配置
@@ -99,6 +100,12 @@ const routes = [
     name: 'CloudResourceManagement',
     component: CloudResourceManagement,
     meta: { title: '云资源管理' }
+  },
+  {
+    path: '/smtp-settings',
+    name: 'SmtpSettingsManagement',
+    component: SmtpSettingsManagement,
+    meta: { title: 'SMTP 发信配置' }
   },
   // 404路由，放在最后
   {

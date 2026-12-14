@@ -2,7 +2,7 @@
 
 > 本表是前端侧的调用索引，不是接口契约。请求参数、响应字段、错误码一律以 [后端 docs/README.md](https://github.com/RainDreamss/intetool-backend/blob/main/docs/README.md) 全量速查表与各 `*_api.md` 为准，本仓库不复制后端文档。
 >
-> 生成方式：穷举 `src/services/*.js` 中全部请求定义（13 个业务 service，`api.js` 为共享 axios 实例不计，共 96 个请求定义），与后端 `app/routes/*.py` 实际注册路由逐条比对，并 grep 全部组件确认每个方法的真实调用方。
+> 生成方式：穷举 `src/services/*.js` 中全部请求定义（14 个业务 service，`api.js` 为共享 axios 实例不计，共 101 个请求定义），与后端 `app/routes/*.py` 实际注册路由逐条比对，并 grep 全部组件确认每个方法的真实调用方。
 > 对齐范围：路径 + HTTP 方法是否存在 + 有无调用方；字段级对齐（入参/出参/分页/错误码）以后端文档为准，不在本表展开。
 > 后端存在而前端未调用的路由（各模块单资源 GET、`/health`、`/consul/reloadconf` 等）在各节就近标注，不计入本表。
 
@@ -16,7 +16,7 @@
 | 错误处理 | 集中在 `api.js` 响应拦截器：非 2xx 统一压平为结构化 `ApiError`（`httpStatus / code / message / traceId / errorId / fieldErrors`，保留 `.response` 兼容旧写法）后 reject。401 按 code 分流：`Login_Failed`（密码错误）交还调用方提示；`Missing_Token` / `Invalid_Token` 走 `clearSession()`（cookie + localStorage + pinia 一处清齐）+ 派发 `show-login-dialog` + toast；403 透传后端 message，`Account_Disabled` 特例清会话弹框；其余 4xx 默认 toast 后端 message（`Validation_Error` 附 `data.errors[]` 字段错误，挂在 `fieldErrors` 供标红）；5xx 弹框 Error ID（取 `data.error_id`，缺则退显 `trace_id`）；网络错误/超时统一 toast。请求配置带 `silent: true` 可跳过拦截器提示（组件自行处理） |
 | 时间字段 | 后端全出口统一为**带 `+00:00` 偏移的 ISO 8601**（库内 naive==UTC），带时区入参归一化为 UTC 存取；响应不出现 naive ISO 或 RFC 1123。前端一律 `new Date()` 解析后 `toLocaleString` 格式化，**无任何时区兼容 shim**，不做固定格式切片/正则 |
 | 文件流例外 | 扫描结果 Excel 导出（`GET /scans/{id}/export`）返回 xlsx 文件流，**不走 JSON 外壳**：`api.js` 拦截器对 `responseType:'blob'` 的请求返回完整 axios response，由 `download()` 解析 Content-Disposition（RFC 5987 `filename*` 优先，支持 UTF-8 中文文件名）并触发浏览器保存；blob 错误体（如 409 扫描未成功）先还原成 JSON 再走统一 ApiError 分类 |
-| baseURL 例外 | 无。全部业务请求统一走 `/api` 前缀；指向 InteTool 之外内部服务的直连分支已移除，见第十三节 |
+| baseURL 例外 | 无。全部业务请求统一走 `/api` 前缀；指向 InteTool 之外内部服务的直连分支已移除，见第十四节 |
 
 ## 一、userApi.js → 后端 auth / user 模块
 
@@ -35,6 +35,8 @@
 | PUT | `/admin/users/{userId}/password` | ✅ | `resetPassword` | UserManagement.vue |
 
 九条全部对齐。后端另有 `GET /api/users/{user_id}`，前端未调用。停用账号登录恒返回 401 `Login_Failed`（与密码错误不可区分，反账号枚举的刻意设计），登录页通用「用户名或密码错误」提示即正确；403 `Account_Disabled` 只出现在携带合法 token 的业务接口（会话中途账号被停用/删除），拦截器「清会话弹框」挂业务接口的做法正确。
+
+凭据邮件（后端 0d334c1，`smtp_api.md` §6）：`createUser` 与 `resetPassword` 请求体各支持可选 `notify_email`（bool，后端默认 false）。UserManagement 两个对话框各带勾选框（默认不勾选，偏好由 localStorage `intetool_notify_email_pref` 记忆，目标用户无邮箱时禁用）；`notify_email=true` 时响应 `data` 追加 additive 字段 `email_notification={status: sent/skipped/failed, reason?}`，三种结果下用户操作本身均已成功（HTTP 201/200），前端 sent→success toast、skipped/failed→warning toast 展示 reason，**failed 不得当接口失败处理**；`notify_email=false` 时该键不出现，行为与既往一致。发信配置管理见第十三节。
 
 ## 二、cloudAccountApi.js → 后端 cloud_account 模块
 
@@ -248,7 +250,21 @@
 
 前端约定：配置面板放 EmailMonitor「轮询设置」Tab（仅 admin/oper 显示页签，UI 门禁，真实校验在后端）；MailboxManagement 以 `silent:true` 静默拉取配置做邮箱健康度判定，普通角色 403 时降级不弹错（见第七节）。
 
-## 十三、不可用的外部链路
+## 十三、smtpApi.js → 后端 smtp 模块
+
+后端文档：`smtp_api.md`。SMTP 发信配置管理（DB 表 smtp_settings），服务「创建用户/重置密码」的触发式凭据邮件（见第一节）。**全部端点仅 admin**（oper/user 访问 403，比通知机器人更严）；入口在头像下拉「SMTP 发信配置」（仅 admin 显示），路由 `/smtp-settings`。
+
+| 方法 | URL | 后端 | service 方法 | 调用方 |
+|---|---|---|---|---|
+| GET | `/smtp-settings` | ✅ 🔑 admin | `getSettings` | SmtpSettingsManagement.vue |
+| POST | `/smtp-settings` | ✅ 🔑 admin | `createSetting` | SmtpSettingsManagement.vue |
+| PUT | `/smtp-settings/{id}` | ✅ 🔑 admin | `updateSetting` | SmtpSettingsManagement.vue（对话框 + 行内启用开关单字段） |
+| DELETE | `/smtp-settings/{id}` | ✅ 🔑 admin | `deleteSetting` | SmtpSettingsManagement.vue（硬删除，确认框警示不可恢复） |
+| POST | `/smtp-settings/{id}/test` | ✅ 🔑 admin | `testSetting` | SmtpSettingsManagement.vue（同步测试发信） |
+
+契约要点：列表恒 id 升序，query 支持 `page`/`per_page`(1-100)/`is_active`；`password` 只写入、任何响应**永不回显**（无该键），更新时空串或未提供 = 不修改（编辑表单 placeholder「留空则保持不变」）；`from_name` 显式 null/空串 = 清空显示名；PUT 一个字段都不传（`{}`）→ 400「至少提供一个要修改的字段」（前端恒传表单字段，不触发）。**发信配置选取规则：凭据邮件总是使用第一条 `is_active=true`（按 id 升序）的配置**，页面顶部 alert 明示。测试发信：`to` 必填（`subject` ≤200 / `content` ≤2000 可选，缺省用后端默认文案），成功 `data={status:'sent',to}`；失败 400 `Validation_Error`，message 为中文原因（SMTP 认证失败…/收件人地址被拒绝…/发件地址被拒绝…/连接超时/服务器拒绝发送：…/无法连接 SMTP 服务器…），拦截器直接 toast，前端不硬编码任何 SMTP 错误文案。
+
+## 十四、不可用的外部链路
 
 以下链路不属于 intetool-backend，实现已从本仓库移除，不要重新引入：
 

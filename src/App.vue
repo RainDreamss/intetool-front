@@ -116,6 +116,8 @@
               <el-dropdown-item v-if="isAdmin || isOperator" command="userManagement">用户管理</el-dropdown-item>
               <el-dropdown-item v-if="isAdmin || isOperator" command="cloudAccountManagement">云账号管理</el-dropdown-item>
               <el-dropdown-item v-if="isAdmin || isOperator" command="groupManagement">分组管理</el-dropdown-item>
+              <!-- SMTP 发信配置比其余后台项更严：仅 admin（后端 5 端点也全部仅 admin） -->
+              <el-dropdown-item v-if="isAdmin" command="smtpSettings">SMTP 发信配置</el-dropdown-item>
               <!-- 主题切换：dark class 挂 html，token 表见 src/styles/theme.css -->
               <el-dropdown-item command="theme" divided>
                 {{ themeState.mode === 'dark' ? '切换浅色模式' : '切换深色模式' }}
@@ -236,7 +238,7 @@ const getMenuIndexFromPath = (path) => {
     '/ram-user-query': 'ramUserQuery',
     '/cloud-resources': 'cloudResources'
   }
-  if (path === '/user-profile' || path === '/user-management') {
+  if (path === '/user-profile' || path === '/user-management' || path === '/smtp-settings') {
     return ''
   }
   return pathToMenuMap[path] || 'dashboard'
@@ -266,6 +268,10 @@ const handleUserCommand = (command) => {
       break
     case 'groupManagement':
       router.push('/group-management')
+      dropdownVisible.value = false
+      break
+    case 'smtpSettings':
+      router.push('/smtp-settings')
       dropdownVisible.value = false
       break
     case 'theme':
@@ -337,7 +343,7 @@ onUnmounted(() => {
 watch(() => route.path, (newPath) => {
   const newMenu = getMenuIndexFromPath(newPath)
   activeMenu.value = newMenu
-  if (!isLoggedIn.value && (newPath === '/user-management' || newPath === '/user-profile')) {
+  if (!isLoggedIn.value && (newPath === '/user-management' || newPath === '/user-profile' || newPath === '/smtp-settings')) {
     showLoginDialog.value = true
     return
   }

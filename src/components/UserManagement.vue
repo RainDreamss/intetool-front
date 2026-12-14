@@ -216,6 +216,20 @@
           </div>
         </el-form-item>
         
+        <!-- 凭据邮件通知（后端 0d334c1）：默认不勾选，勾选偏好由 localStorage 记忆 -->
+        <el-form-item v-if="!isEditMode" label="邮件通知">
+          <el-checkbox
+            v-model="notifyEmailCreate"
+            :disabled="!userForm.email"
+            @change="persistNotifyPref"
+          >
+            将账号与初始密码发送到用户邮箱
+          </el-checkbox>
+          <div class="notify-hint">
+            {{ userForm.email ? '使用「SMTP 发信配置」中第一条启用的发信账号发送' : '需先填写邮箱地址' }}
+          </div>
+        </el-form-item>
+
         <!-- <el-form-item label="状态" prop="is_active">
           <el-switch
             v-model="userForm.is_active"
@@ -247,6 +261,18 @@
     >
       <p>确定要重置用户 <strong>{{ selectedUser?.username }}</strong> 的密码吗？</p>
       <p>新密码将通过系统安全策略自动生成。</p>
+      <!-- 凭据邮件通知（后端 0d334c1）：默认不勾选，勾选偏好由 localStorage 记忆 -->
+      <el-checkbox
+        v-model="notifyEmailReset"
+        :disabled="!selectedUser?.email"
+        class="notify-checkbox"
+        @change="persistNotifyPref"
+      >
+        将新密码发送到用户邮箱
+      </el-checkbox>
+      <p class="notify-hint">
+        {{ selectedUser?.email ? '使用「SMTP 发信配置」中第一条启用的发信账号发送' : '该用户未配置邮箱，无法发送凭据邮件' }}
+      </p>
       
       <template #footer>
         <span class="dialog-footer">
@@ -331,6 +357,45 @@ const showResetSuccessDialog = ref(false)
 const showCreateSuccessDialog = ref(false)
 const isEditMode = ref(false)
 const selectedUser = ref(null)
+
+// ---- 凭据邮件通知（后端 0d334c1：notify_email 默认 false，偏好由前端记忆）----
+// 用户第一次手动勾选/取消后写 localStorage，下次打开表单沿用；读不到保持默认关。
+// @change 只在手动交互时触发，程序性赋值（打开重置框时按有无邮箱修正初值）不会污染已存偏好
+const NOTIFY_PREF_KEY = 'intetool_notify_email_pref'
+const loadNotifyPref = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(NOTIFY_PREF_KEY))
+    return { create: !!raw?.create, reset: !!raw?.reset }
+  } catch {
+    return { create: false, reset: false }
+  }
+}
+const notifyPref = loadNotifyPref()
+const notifyEmailCreate = ref(notifyPref.create)
+const notifyEmailReset = ref(notifyPref.reset)
+const persistNotifyPref = () => {
+  notifyPref.create = notifyEmailCreate.value
+  notifyPref.reset = notifyEmailReset.value
+  try {
+    localStorage.setItem(NOTIFY_PREF_KEY, JSON.stringify(notifyPref))
+  } catch (error) {
+    // 存储不可用（隐私模式等）时降级为仅本次会话内记忆
+    console.error('保存邮件通知偏好失败:', error)
+  }
+}
+
+// email_notification 仅在 notify_email=true 时出现；sent/skipped/failed 三种结果下
+// 用户创建/密码重置本身都已成功（HTTP 201/200），failed 绝不能当接口失败处理
+const showEmailNotifyResult = (notification) => {
+  if (!notification) return
+  if (notification.status === 'sent') {
+    ElMessage.success('凭据邮件已发送')
+  } else if (notification.status === 'skipped') {
+    ElMessage.warning(`凭据邮件未发送：${notification.reason || '未知原因'}`)
+  } else if (notification.status === 'failed') {
+    ElMessage.warning(`凭据邮件发送失败：${notification.reason || '未知原因'}（用户操作本身已成功）`)
+  }
+}
 
 // 重置密码和创建用户的结果
 const resetResult = reactive({
@@ -500,6 +565,8 @@ const handleEditUser = (user) => {
 // 重置密码
 const handleResetPassword = (user) => {
   selectedUser.value = user
+  // 初值 = 记忆偏好 && 该用户有邮箱（无邮箱时勾选框禁用，不展示「已勾选但不可用」的迷惑态）
+  notifyEmailReset.value = notifyPref.reset && !!user.email
   showResetPasswordDialog.value = true
 }
 
@@ -600,18 +667,20 @@ const handleSaveUser = async () => {
       console.log('更新用户成功:', response)
       ElMessage.success('用户信息更新成功')
     } else {
-      // 创建用户
+      // 创建用户（notify_email=false 时后端行为与既往完全一致，响应不含 email_notification）
       const response = await userApi.createUser({
         username: userForm.username,
         password: userForm.password,
         usernick: userForm.usernick,
         email: userForm.email,
         role: userForm.role,
-        descript: userForm.descript
+        descript: userForm.descript,
+        notify_email: notifyEmailCreate.value
       })
-      
+
       console.log('创建用户成功:', response)
-      
+      showEmailNotifyResult(response.data?.email_notification)
+
       // 设置创建结果
       createResult.username = userForm.username
       createResult.password = userForm.password
@@ -642,10 +711,12 @@ const confirmResetPassword = async () => {
     const newPassword = generateRandomPassword()
     console.log('新密码:', newPassword)
     const response = await userApi.resetPassword(selectedUser.value.id, {
-      new_password: newPassword
+      new_password: newPassword,
+      notify_email: notifyEmailReset.value
     })
-    
+
     console.log('重置密码成功:', response)
+    showEmailNotifyResult(response.data?.email_notification)
     
     // 设置重置结果
     resetResult.username = selectedUser.value.username
@@ -811,6 +882,18 @@ const handleLoginSuccess = () => {
   background-color: var(--it-bg-soft);
   border-radius: 8px;
   line-height: 2;
+}
+
+/* 凭据邮件通知勾选框与提示（创建/重置两个对话框共用） */
+.notify-checkbox {
+  margin-top: 12px;
+}
+
+.notify-hint {
+  font-size: var(--it-font-caption, 12px);
+  color: var(--it-text-secondary);
+  line-height: 1.5;
+  margin-top: 4px;
 }
 
 .password-result p {
