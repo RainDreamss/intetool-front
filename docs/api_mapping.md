@@ -34,7 +34,7 @@
 | DELETE | `/admin/users/{userId}` | ✅ | `deleteUser` | UserManagement.vue |
 | PUT | `/admin/users/{userId}/password` | ✅ | `resetPassword` | UserManagement.vue |
 
-九条全部对齐。后端另有 `GET /api/users/{user_id}`，前端未调用。
+九条全部对齐。后端另有 `GET /api/users/{user_id}`，前端未调用。停用账号登录恒返回 401 `Login_Failed`（与密码错误不可区分，反账号枚举的刻意设计），登录页通用「用户名或密码错误」提示即正确；403 `Account_Disabled` 只出现在携带合法 token 的业务接口（会话中途账号被停用/删除），拦截器「清会话弹框」挂业务接口的做法正确。
 
 ## 二、cloudAccountApi.js → 后端 cloud_account 模块
 
@@ -192,11 +192,15 @@
 | POST | `/alarm-rules/syncs/{syncId}/cancel` | ✅ 🔑 admin/oper | `cancelSync` | AlarmRulesPanel.vue |
 | GET | `/alarm-rules` | ✅ 🔑 | `getRules` | AlarmRulesPanel.vue |
 
-任务行的 `warning` 在 status=success 时也可能有值（0 规则的权限静默失败提示 / PARSE_ERROR 行提示），前端以非阻断警示条展示，不得静默；`scope_counts`（INSTANCE/ALL/TAG/GROUP/PARSE_ERROR 分布）在同步历史行内以小标签展示。
+任务行的 `warning` 在 status=success 时也可能有值（0 规则的权限静默失败提示 / PARSE_ERROR 行提示），前端以非阻断警示条展示，不得静默；`scope_counts`（INSTANCE/ALL/TAG/GROUP/PARSE_ERROR 分布）在同步历史行内以小标签展示。`GET /alarm-rules/syncs` 支持可选 `status` 单值过滤（pending/running/success/failed；空串等价不传，非法非空 400；与 account/分页 AND 交集；列表恒 id 降序），故 `status=success&per_page=1` 可精确取最近一次成功（total=0 即从未成功）。后端 1583314 已上线，**前端尚未切换**（本地后端待重启含该提交），现仍为单页 100 条内 find success 的缓解写法。
+
+`GET /alarm-rules/syncs` 查询参数：`account`、`status`（单值 pending/running/success/failed，空串等价不传，非法值 400，后端 1583314）、`page`、`per_page`。「上次同步」与扫描前置均用 `status=success&per_page=1` 直接取最近成功记录。
 
 ## 十一、alarmScanApi.js → 后端 alarm_scan 模块
 
 后端文档：`alarm_scan_api.md`。扫描前置条件：账号已有可用资产同步（success/partial）+ 成功规则同步（success），否则 400（message 含指引）；扫描页顶部有前置状态指示并可一键跳转对应 Tab。
+
+扫描任务 status 枚举仅 pending/running/success/failed，**不存在 partial**（partial 只有资产同步任务有，后端 8830a53 写明；取消与崩溃归 failed，靠 error 区分）；导出仅 success 可导，其余 409。`GET /scans` 查询参数：`account`、`status`（单值，同 syncs，后端 1583314）、`page`、`per_page`。
 
 | 方法 | URL | 后端 | service 方法 | 调用方 |
 |---|---|---|---|---|
@@ -226,6 +230,8 @@
 调用方均在 `src/components/cloud-resource/`，由 CloudResourceManagement.vue（路由 `/cloud-resources`）以 6 个 Tab 装配：资产清单、告警规则、扫描检查、定时计划、屏蔽管理、配置管理（配置管理仅 admin；定时计划与屏蔽管理全角色可见、写操作按钮 admin/oper 显隐）。scope 三模式：all / filtered（存条件不存 id）/ selected（≤1000，跨页勾选由资产清单 Tab 的 reserve-selection 攒 id）；stats 口径守恒：total_filtered = covered_instance + covered_all + whitelisted + uncovered + suspected_covered。导出在扫描未成功时前端置灰（后端 409 兜底）。`GET /alarm-ns-type-map` 外壳为 `data.items`（不分页列表，无 pagination 字段）。
 
 处置闭环 `/scan-shields`（§9）：屏蔽键为 (account_en_name, resource_id)，只服务「真豁免监控」的资源。POST 为 upsert 语义：同键已有记录时无论原状态（active/released/revoked）一律复活并返回原 id 与 201，「重新屏蔽」直接再 POST 即可。展示一律用 `effective_status`（active/expired/released/revoked）而非 `status`：「已到期」是派生态不落库（expired 行库内 status 仍 active）。PUT 仅 active 行可改，released/revoked 返回 400 引导走 POST 复活；`expires_at` 显式 null=转永久、`reason` 显式 null 视为未提供。失效三通道：资源释放自动 released（扫描 worker 判定前置）、到期派生 expired 重新浮出复核、手动 DELETE 置 revoked（软删留审计，幂等）。findings 行带读取侧派生的 `disposition`（new/shielded/expired），列表与导出的 `disposition` 参数缺省均为 `new,expired`（默认隐藏已屏蔽），前端筛选器显式传同值并让导出携带当前筛选态（所见即所得）；扫描详情的 `disposition_summary` 三桶实时派生、仅详情响应携带（列表行没有），ScanCenter 渲染最近扫描后需补拉一次 `getScan`。findings 行不带 shield id：ScanCenter 行内编辑/解除前先按 `account_en_name + status=active` 查屏蔽列表定位行。ShieldDialog 为 ScanCenter 行内与「屏蔽管理」Tab 共用对话框（create=POST / edit=PUT）。
+
+`GET /scans` 同样支持 `status` 过滤（语义同上，前端同样待切换）。扫描任务 status 枚举仅 pending/running/success/failed：用户取消与线程崩溃均归 failed，**无 partial**（partial 只属于资产同步任务；扫描前置接受的「可用资产同步」含 success/partial 资产快照，系混淆源）；导出口径严格 `status=='success'`，其余 409。`PUT /alarm-ns-type-map/{id}` 可更新字段仅 namespace/resource_type_pattern/note（provider 不可改，携带被静默忽略，与前端「编辑时厂商不可改」UI 一致）。`GET /scan-profiles` 响应行 = id/name/provider/account_en_name（null=云级默认）/config/is_active/created_by/created_at/updated_at + 标准外壳；created_by/created_at/updated_at 前端暂未消费（可选展示增强）。
 
 定时扫描计划 `/scan-schedules`：每账号最多一条，同账号重复 409。计划不是任务：调度器 tick 固定 60s 粒度，到期以计划创建人身份发起普通扫描（与手动 `POST /scans` 同管线，进度/取消/导出/历史全复用）。到期语义：`last_run_at` 为空即视为到期，启用状态下新建后约 1 分钟内首次触发（创建对话框有文案警示）。`last_status` 三态前端徽标：`triggered` 绿「已触发」/ `skipped_in_flight` 灰「跳过 · 扫描运行中」（正常现象非错误）/ `error` 红「失败」+ tooltip 展示 `last_error` 与引导「请先完成资产与规则同步」；`null` 显示「尚未触发」。PUT 语义：`profile_id`/`scope` 显式 null=恢复自动解析/默认范围，`enabled`/`interval_minutes` 显式 null 视为未提供。前端 v1 收窄两处：不做 scope 编辑（创建不传走默认全量，编辑不提交保持原值）；间隔默认 1440 分钟（运维习惯：监控扫描一般 1 天）。单条 `GET /scan-schedules/{id}` 前端无调用方，未封装。
 
