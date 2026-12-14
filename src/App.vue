@@ -1,11 +1,21 @@
 <template>
   <el-container class="layout-container">
     <!-- 左侧侧边栏 -->
-    <el-aside :width="isCollapsed ? '64px' : '220px'" class="sidebar">
-      <!-- Logo区域 -->
+    <el-aside :width="isCollapsed ? '64px' : '220px'" class="sidebar" :class="{ 'is-collapsed': isCollapsed }">
+      <!-- Logo区域：折叠按钮常驻此行（展开靠右、折叠后居中），底部只留用户区 -->
       <div class="sidebar-header">
-        <img class="logo-icon" src="@/assets/logo.png" alt="InteTool" />
+        <img v-show="!isCollapsed" class="logo-icon" src="@/assets/logo.png" alt="InteTool" />
         <span v-show="!isCollapsed" class="logo-text">InteTool</span>
+        <div
+          class="collapse-btn header-collapse"
+          :title="isCollapsed ? '展开侧边栏' : '折叠侧边栏'"
+          @click="toggleSidebar"
+        >
+          <el-icon>
+            <Fold v-if="!isCollapsed" />
+            <Expand v-else />
+          </el-icon>
+        </div>
       </div>
 
       <!-- 导航菜单 -->
@@ -89,29 +99,8 @@
         </el-menu-item>
       </el-menu>
 
-      <!-- 底部区域 -->
+      <!-- 底部区域：仅用户入口；主题切换登录态收进头像下拉菜单 -->
       <div class="sidebar-footer">
-        <div class="footer-actions">
-          <!-- 主题切换：dark class 挂 html，token 表见 src/styles/theme.css -->
-          <div
-            class="collapse-btn"
-            :title="themeState.mode === 'dark' ? '切换浅色模式' : '切换深色模式'"
-            @click="toggleTheme"
-          >
-            <el-icon>
-              <Sunny v-if="themeState.mode === 'dark'" />
-              <Moon v-else />
-            </el-icon>
-          </div>
-          <!-- 折叠按钮 -->
-          <div class="collapse-btn" @click="toggleSidebar">
-            <el-icon>
-              <Fold v-if="!isCollapsed" />
-              <Expand v-else />
-            </el-icon>
-          </div>
-        </div>
-
         <!-- 用户信息 -->
         <el-dropdown v-if="isLoggedIn" v-model="dropdownVisible" trigger="click" @command="handleUserCommand">
           <div class="user-card">
@@ -127,6 +116,10 @@
               <el-dropdown-item v-if="isAdmin || isOperator" command="userManagement">用户管理</el-dropdown-item>
               <el-dropdown-item v-if="isAdmin || isOperator" command="cloudAccountManagement">云账号管理</el-dropdown-item>
               <el-dropdown-item v-if="isAdmin || isOperator" command="groupManagement">分组管理</el-dropdown-item>
+              <!-- 主题切换：dark class 挂 html，token 表见 src/styles/theme.css -->
+              <el-dropdown-item command="theme" divided>
+                {{ themeState.mode === 'dark' ? '切换浅色模式' : '切换深色模式' }}
+              </el-dropdown-item>
               <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -137,6 +130,18 @@
             <span class="user-name">未登录</span>
             <span class="user-role">点击登录</span>
           </div>
+        </div>
+        <!-- 未登录没有用户菜单，主题切换保留独立按钮 -->
+        <div
+          v-if="!isLoggedIn"
+          class="collapse-btn theme-btn"
+          :title="themeState.mode === 'dark' ? '切换浅色模式' : '切换深色模式'"
+          @click="toggleTheme"
+        >
+          <el-icon>
+            <Sunny v-if="themeState.mode === 'dark'" />
+            <Moon v-else />
+          </el-icon>
         </div>
       </div>
     </el-aside>
@@ -261,6 +266,10 @@ const handleUserCommand = (command) => {
       break
     case 'groupManagement':
       router.push('/group-management')
+      dropdownVisible.value = false
+      break
+    case 'theme':
+      toggleTheme()
       dropdownVisible.value = false
       break
     case 'logout':
@@ -534,14 +543,28 @@ body,
   gap: 12px;
 }
 
-/* 底部操作行：主题切换 + 折叠 */
-.footer-actions {
-  display: flex;
-  gap: 8px;
+/* Logo 行的折叠按钮：展开态靠右、折叠态居中 */
+.header-collapse {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
-.footer-actions .collapse-btn {
-  flex: 1;
+/* 折叠态：底部收窄、头像居中，消除横向溢出滚动条 */
+.sidebar.is-collapsed .header-collapse {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.sidebar.is-collapsed .sidebar-footer {
+  padding: 8px 6px;
+  align-items: center;
+}
+
+.sidebar.is-collapsed .user-card {
+  justify-content: center;
+  padding: 4px;
 }
 
 /* 折叠按钮 */
