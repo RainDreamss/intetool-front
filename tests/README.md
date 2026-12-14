@@ -35,10 +35,10 @@ npm run test:coverage   # 覆盖率报告（v8，只统计 services / stores / u
 | 层 | 位置 | 内容 | 依赖 |
 |---|---|---|---|
 | 1. 纯逻辑层 | `tests/unit/` | `utils/` 纯函数、`stores/` 状态机、`services/` 的 URL 与方法拼装 | jsdom，零网络 |
-| 2. 组件层 | `tests/components/`（规划） | 用 `@vue/test-utils` 挂载页面组件，断言渲染与交互；service 层 mock 掉 | jsdom + mock |
+| 2. 组件层 | `tests/components/` | 用 `@vue/test-utils` 挂载页面组件，断言渲染与交互；service 层 mock 掉 | jsdom + mock |
 | 3. 契约层 | `tests/contract/`（规划） | 对本地起的真实后端打接口冒烟，校验响应外壳与字段名，防止前后端契约漂移 | 本地后端，缺失自动 skip |
 
-第 1 层是当前唯一有实际用例的层。组件普遍上千行且逻辑与 UI 高度耦合，第 2 层优先覆盖小而有逻辑的组件（LoginDialog.vue、NotFound.vue、PasswordGenerator.vue），不要一上来啃 SharedBandwidth.vue。
+第 2 层已有用例（徽标判定类，见下表），挂载模式：真 element-plus 插件 + `vi.mock` service + jsdom 补 `ResizeObserver`/`matchMedia` 垫片（el-table 依赖）。组件普遍上千行且逻辑与 UI 高度耦合，第 2 层优先覆盖小而有逻辑的组件与无法真机强制的状态分支，不要一上来啃 SharedBandwidth.vue。
 
 ## 当前覆盖
 
@@ -46,6 +46,8 @@ npm run test:coverage   # 覆盖率报告（v8，只统计 services / stores / u
 |---|---|
 | `tests/unit/utils/cookie.spec.js` | set/get 往返、encodeURIComponent 特殊字符、exists、remove 后取回 null、缺失键返回 null |
 | `tests/unit/stores/userStore.spec.js` | 初始未登录、setUser 持久化到 localStorage、角色判定（admin / administrator / super_admin / oper / operator / user）、clearUser、initUser 从 localStorage 恢复与脏数据兜底 |
+| `tests/components/MailboxHealthBadge.spec.js` | 邮箱健康度判定链全 6 分支：停滞（引擎异常场景无法真机强制）、正常、轮询已暂停优先级、last_error 最高优先级、尚未轮询、未启用「-」、调度器配置 403 降级 |
+| `tests/components/ScheduleStatusBadge.spec.js` | 定时计划 last_status 四态徽标：triggered/skipped_in_flight/error/尚未触发 的文案与颜色（error 态需前置缺失账号，无法真机强制） |
 
 `services/` 层尚无用例。第一优先是给 `api.js` 的响应拦截器补测试（返回的是响应体本身而非 axios response、401 走 reject 并派发 `show-login-dialog`、5xx 弹 Error ID），这层是全仓库的错误处理单点，改动风险最高。
 
