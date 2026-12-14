@@ -428,12 +428,15 @@ body,
   white-space: nowrap;
 }
 
-/* 导航菜单 */
+/* 导航菜单。边框与底色走 element-plus 官方变量，不用 !important 压组件库；
+   --el-menu-level-padding 让二级菜单项缩进到 50px（20 基础 + 30 每级），取代写死 padding */
 .sidebar-menu {
   flex: 1;
-  border-right: none !important;
-  background-color: transparent !important;
+  border-right: none;
   padding: 8px;
+  --el-menu-border-color: transparent;
+  --el-menu-bg-color: transparent;
+  --el-menu-level-padding: 30px;
 }
 
 .sidebar-menu .el-menu-item,
@@ -481,54 +484,58 @@ body,
    ============================================ */
 
 /* 1. 菜单项容器：统一宽高，子节点居中，并清除Element Plus默认padding */
+/* 以下折叠态规则的特异性（0-3-0 起）已高于 element-plus 对应规则（最高 0-2-0），
+   正常层叠即可取胜，不再需要 !important */
 .sidebar-menu.el-menu--collapse .el-menu-item,
 .sidebar-menu.el-menu--collapse .el-sub-menu .el-sub-menu__title {
-  width: 48px !important;
-  height: 44px !important;
-  margin: 4px 8px !important;
-  padding: 0 !important;
-  display: flex !important;
-  justify-content: center !important;
-  align-items: center !important;
-  position: relative !important;
+  width: 48px;
+  height: 44px;
+  margin: 4px 8px;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
 }
 
 /* 2. 深度穿透：清除Element Plus内部tooltip trigger wrapper的padding */
 .sidebar-menu.el-menu--collapse .el-menu-tooltip__trigger,
 .sidebar-menu.el-menu--collapse .el-sub-menu__title .el-menu-tooltip__trigger,
 .sidebar-menu.el-menu--collapse .el-sub-menu__title > * {
-  padding: 0 !important;
-  margin: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  display: flex !important;
-  justify-content: center !important;
-  align-items: center !important;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 /* 3. 图标：绝对居中，不受父级padding影响 */
 .sidebar-menu.el-menu--collapse .el-menu-item .el-icon,
 .sidebar-menu.el-menu--collapse .el-sub-menu .el-sub-menu__title .el-icon {
-  margin: 0 !important;
-  padding: 0 !important;
-  position: absolute !important;
-  left: 50% !important;
-  top: 50% !important;
-  transform: translate(-50%, -50%) !important;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
 }
 
 /* 4. 折叠态隐藏文字节点和右侧展开箭头，消除占位挤压 */
+/* 箭头选择器带上 .el-menu-item / .el-sub-menu__title 祖先，特异性（0-4-0）压过
+   element-plus 折叠态的 display 规则（0-3-0），不需要 !important */
 .sidebar-menu.el-menu--collapse .el-menu-item span,
 .sidebar-menu.el-menu--collapse .el-menu-item template,
 .sidebar-menu.el-menu--collapse .el-sub-menu__title > span,
 .sidebar-menu.el-menu--collapse .el-sub-menu__title span:not(:has(.el-icon)),
-.sidebar-menu.el-menu--collapse .el-sub-menu__icon-arrow {
-  display: none !important;
+.sidebar-menu.el-menu--collapse .el-menu-item .el-sub-menu__icon-arrow,
+.sidebar-menu.el-menu--collapse .el-sub-menu__title .el-sub-menu__icon-arrow {
+  display: none;
 }
 
-/* 子菜单样式 */
+/* 子菜单样式：缩进由 .sidebar-menu 上的 --el-menu-level-padding 驱动 */
 .sidebar-menu .el-sub-menu .el-menu-item {
-  padding-left: 50px !important;
   height: 40px;
   line-height: 40px;
   font-size: 13px;
