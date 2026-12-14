@@ -394,14 +394,6 @@ generatePassword()
   min-height: calc(100vh - 40px);
 }
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 16px;
-  font-weight: bold;
-}
-
 .card-content {
   padding: 20px 0;
 }
@@ -719,10 +711,6 @@ generatePassword()
     padding: 8px;
   }
   
-  .card-header {
-    font-size: 14px;
-  }
-  
   /* 密码选项在小屏幕的布局 */
   .password-options-row .el-form {
     flex-direction: column;
@@ -783,9 +771,4 @@ generatePassword()
   }
 }
 
-:deep(.el-card__header) {
-  background-color: var(--it-bg-soft);
-  border-bottom: 1px solid var(--it-border-lighter);
-  padding: 18px 20px;
-}
 </style>

@@ -1311,24 +1311,10 @@ const submitConfig = async () => {
   min-height: calc(100vh - 40px);
 }
 
-/* 卡片头部样式 */
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 16px;
-  font-weight: bold;
-}
-
 .card-content {
   padding: 20px 0;
   display: flex;
   flex-direction: column;
-}
-
-:deep(.el-card__header) {
-  background-color: var(--it-bg-soft);
-  border-bottom: 1px solid var(--it-border-lighter);
 }
 
 /* 表单行布局 */

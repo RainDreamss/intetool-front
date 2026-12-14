@@ -2,7 +2,7 @@
   <div class="cloud-account-container">
     <el-card class="box-card">
       <template #header>
-        <div class="card-header">
+        <div class="it-card-head">
           <!-- <span>云账号管理</span> -->
           <el-button type="primary" @click="handleAdd" v-if="isAdmin">
             <el-icon><Plus /></el-icon>
@@ -434,14 +434,6 @@ onMounted(() => {
 
 .box-card {
   width: 100%;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 18px;
-  font-weight: bold;
 }
 
 .search-bar {

@@ -96,9 +96,9 @@
     <!-- 查询结果 -->
     <el-card v-if="queryResults.length > 0">
       <template #header>
-        <div class="result-header">
+        <div class="it-card-head">
           <span class="it-card-title">查询结果概览</span>
-          <div class="header-buttons">
+          <div class="it-card-actions">
               <el-button type="primary" size="small" @click="expandAll">
                 <el-icon><Expand /></el-icon>
                 展开全部
@@ -755,18 +755,6 @@ onMounted(() => {
 .error-text {
   color: var(--it-color-danger);
   font-weight: bold;
-}
-
-.result-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-}
-
-.header-buttons {
-  display: flex;
-  gap: 8px;
 }
 
 .account-result {

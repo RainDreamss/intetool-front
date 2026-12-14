@@ -9,7 +9,7 @@
       <!-- 云资产总览：指标条 + 类型/地域双图，数据源为各账号 summary 的跨账号聚合 -->
       <el-card class="dash-main">
         <template #header>
-          <div class="card-head">
+          <div class="it-card-head">
             <span class="it-card-title">云资产总览</span>
             <el-button link type="primary" @click="router.push('/cloud-resources')">
               进入云资源管理
@@ -62,7 +62,7 @@
       <!-- 云账号厂商分布 + 最近一次扫描摘要 -->
       <el-card class="dash-side">
         <template #header>
-          <div class="card-head">
+          <div class="it-card-head">
             <span class="it-card-title">云账号与最近扫描</span>
           </div>
         </template>
@@ -312,13 +312,6 @@ onMounted(async () => {
   .dash-row {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--it-space-md);
 }
 
 /* 指标条：纯文字数字 + 分隔线，不再用卡片盒子（用户 2026-12-07 反馈卡片网格有空位且丑） */

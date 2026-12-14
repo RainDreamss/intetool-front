@@ -125,8 +125,7 @@ body {
   font-family: var(--it-font-family);
 }
 
-/* 卡片统一外观：去边框、统一圆角与阴影。
-   页面内若用 :deep 覆盖卡片头部，优先级高于这里，属存量待收敛项。 */
+/* 卡片统一外观：去边框、统一圆角与阴影。 */
 .el-card {
   border: none;
   border-radius: var(--it-radius-base);
@@ -134,7 +133,10 @@ body {
   --el-card-border-color: var(--it-border-lighter);
 }
 
+/* 卡片头统一外观：浅底 + 分隔线 + token 间距。
+   页面内不要再 :deep(.el-card__header) 覆盖（2026-12-15 已全仓收敛到此处）。 */
 .el-card__header {
+  background-color: var(--it-bg-soft);
   border-bottom: 1px solid var(--it-border-lighter);
   padding: var(--it-space-md) var(--it-space-lg);
 }
@@ -167,11 +169,27 @@ body {
   color: var(--it-text-secondary);
 }
 
+/* 卡片头整行：左标题 + 右操作区。标题套 .it-card-title，按钮组套 .it-card-actions */
+.it-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--it-space-md);
+}
+
 /* 卡片标题：el-card #header 内的统一字样 */
 .it-card-title {
   font-size: var(--it-font-card-title);
   font-weight: 600;
   color: var(--it-text-primary);
+}
+
+/* 卡片头右侧操作区：按钮 / 下拉 / 开关成组 */
+.it-card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--it-space-sm);
+  flex-shrink: 0;
 }
 
 /* 统计卡片行与卡片 */

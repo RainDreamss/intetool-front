@@ -11,13 +11,13 @@
       <div class="card-content">
         <el-card class="search-card" :class="{ 'search-card-collapsed': searchCollapsed }" shadow="hover">
           <template #header>
-            <div class="search-card-header" @click="toggleSearchCollapse">
+            <div class="it-card-head search-card-header" @click="toggleSearchCollapse">
               <div class="search-card-header-left">
                 <el-icon class="collapse-icon">
                   <ArrowDown v-if="!searchCollapsed" />
                   <ArrowRight v-else />
                 </el-icon>
-                <span class="collapse-title">查询条件</span>
+                <span class="it-card-title collapse-title">查询条件</span>
                 <el-tag v-if="searchCollapsed && tableData.length > 0" size="small" type="info" class="collapse-summary-tag">
                   点击展开可再次查询
                 </el-tag>
@@ -1768,14 +1768,6 @@ const runDnsCheck = async () => {
   overflow: hidden;  /* 卡片body不滚动，滚动只在表格区域 */
 }
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 18px;
-  font-weight: bold;
-}
-
 .card-content {
   padding: 10px;
   display: flex;
@@ -1800,8 +1792,6 @@ const runDnsCheck = async () => {
 
 /* 查询条件卡片折叠头部 */
 .search-card-header {
-  display: flex;
-  align-items: center;
   cursor: pointer;
   user-select: none;
 }
@@ -1829,10 +1819,8 @@ const runDnsCheck = async () => {
   transition: transform 0.2s ease;
 }
 
+/* 字号 / 字重 / 颜色由全局 .it-card-title 统一，这里只留折叠头的 hover 过渡 */
 .collapse-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--it-text-primary);
   transition: color 0.2s ease;
 }
 

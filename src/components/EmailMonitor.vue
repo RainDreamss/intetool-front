@@ -92,23 +92,10 @@ const activeTab = ref('shield')
   min-height: calc(100vh - 40px);
 }
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 16px;
-  font-weight: bold;
-}
-
 .card-content {
   padding: 20px 0;
   display: flex;
   flex-direction: column;
-}
-
-:deep(.el-card__header) {
-  background-color: var(--it-bg-soft);
-  border-bottom: 1px solid var(--it-border-lighter);
 }
 
 .monitor-tabs {
@@ -182,12 +169,6 @@ const activeTab = ref('shield')
   
   .box-card {
     min-height: calc(100vh - 100px);
-  }
-  
-  .card-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
   }
   
   :deep(.el-tabs--border-card > .el-tabs__content) {

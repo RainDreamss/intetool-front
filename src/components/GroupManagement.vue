@@ -2,9 +2,9 @@
   <div class="group-management-container">
     <el-card class="box-card">
       <template #header>
-        <div class="card-header">
+        <div class="it-card-head">
           <!-- <span>分组管理</span> -->
-          <div class="header-buttons">
+          <div class="it-card-actions">
             <el-dropdown>
               <el-button 
                 type="success" 
@@ -475,20 +475,6 @@ const handleLoginSuccess = () => {
   min-height: calc(100vh - 40px);
 }
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 16px;
-  font-weight: bold;
-}
-
-.header-buttons {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
 .search-area {
   display: flex;
   align-items: center;
@@ -518,9 +504,4 @@ const handleLoginSuccess = () => {
   min-width: 120px;
 }
 
-:deep(.el-card__header) {
-  background-color: var(--it-bg-soft);
-  border-bottom: 1px solid var(--it-border-lighter);
-  padding: 18px 20px;
-}
 </style>

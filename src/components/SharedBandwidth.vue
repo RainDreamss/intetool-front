@@ -428,8 +428,8 @@
           <div class="chart-container">
             <el-card class="chart-card">
               <template #header>
-                <div class="chart-header">
-                  <span>带宽占比分布</span>
+                <div class="it-card-head">
+                  <span class="it-card-title">带宽占比分布</span>
                 </div>
               </template>
               <VChart 
@@ -441,8 +441,8 @@
             
             <el-card class="chart-card">
               <template #header>
-                <div class="chart-header">
-                  <span>带宽使用排行</span>
+                <div class="it-card-head">
+                  <span class="it-card-title">带宽使用排行</span>
                   <el-select v-model="barDataType" placeholder="选择数据类型" size="small" style="width: 150px; margin-left: 10px; height: 20px;">
                     <el-option label="当前(Mbps)" value="query_bandwidth" />
                     <el-option label="同比(Mbps)" value="previous_day_bandwidth" />
@@ -1373,15 +1373,6 @@ const exportToExcel = () => {
   min-height: calc(100vh - 40px);
 }
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 15px;
-  font-weight: bold;
-  padding-bottom: 8px;
-}
-
 .card-content {
   padding: 8px 0;
 }
@@ -1763,13 +1754,6 @@ const exportToExcel = () => {
         .chart-card {
           padding: 8px;
         }
-        
-        .chart-header {
-          font-size: 13px;
-          display: flex;
-          align-items: center;
-          white-space: nowrap;
-        }
       }
 
 /* 汇总信息区域样式 */
@@ -2109,14 +2093,6 @@ const exportToExcel = () => {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
-.chart-header {
-  font-size: 14px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  white-space: nowrap;
-}
-
 .chart {
   height: 450px;
   width: 100%;
@@ -2176,12 +2152,6 @@ const exportToExcel = () => {
     margin-top: 5px;
     margin-bottom: 0;
   }
-}
-
-:deep(.el-card__header) {
-  background-color: var(--it-bg-soft);
-  border-bottom: 1px solid var(--it-border-lighter);
-  padding: 18px 20px;
 }
 
 /* 表格表头保留边框，表体无边框，外层显示边框 */
