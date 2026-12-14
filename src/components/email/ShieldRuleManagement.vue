@@ -10,8 +10,20 @@
         </el-button>
       </div>
       <div class="filter-box">
-        <!-- 匹配条件搜索框已移除：后端 GET /shield-rules 无 search 过滤参数，原实现提交无效参数、搜索静默失效。
-             待后端补参数后恢复（原实现见 commit 47102e2 历史） -->
+        <el-input
+          v-model="searchKeyword"
+          placeholder="搜索匹配条件"
+          clearable
+          maxlength="200"
+          @input="debounceSearch"
+          @clear="handleSearch"
+          @keyup.enter="handleSearch"
+          style="width: 200px"
+        >
+          <template #prefix>
+            <el-icon><Search /></el-icon>
+          </template>
+        </el-input>
         <el-select
           ref="mailboxSelectRef"
           v-model="selectedMailboxId"
@@ -31,6 +43,7 @@
           <el-option label="启用" :value="true" />
           <el-option label="禁用" :value="false" />
         </el-select>
+        <el-button type="primary" @click="handleSearch">搜索</el-button>
       </div>
     </div>
 
@@ -279,7 +292,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
-import { Plus, Delete } from '@element-plus/icons-vue'
+import { Plus, Search, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import emailApi from '@/services/emailApi'
 
@@ -294,6 +307,7 @@ const mailboxSelectRef = ref(null)
 const statusSelectRef = ref(null)
 const selectedMailboxId = ref(null)
 const activeFilter = ref(null)
+const searchKeyword = ref('')
 
 const ruleList = ref([])
 const mailboxList = ref([])
@@ -453,6 +467,11 @@ const fetchRules = async () => {
     if (activeFilter.value !== null) {
       params.is_active = activeFilter.value
     }
+    // 后端 search 过滤：对 10 个匹配条件字段（发件人/收件人/CC/主题/正文 的包含与不包含）
+    // 做 OR 模糊匹配；% 与 _ 已由服务端按字面量转义，无需前端预处理
+    if (searchKeyword.value.trim()) {
+      params.search = searchKeyword.value.trim()
+    }
 
     const response = await emailApi.getShieldRules(params)
     
@@ -478,6 +497,19 @@ const openCreateDialog = () => {
 
 const handleMailboxChange = (value) => {
   selectedMailboxId.value = value
+}
+
+// 搜索防抖：输入停顿 300ms 自动查询；回车/清空/按钮立即查询并清掉 pending 定时器，
+// 避免一次操作发出重复请求（同 GroupManagement 的教训）
+let searchTimer = null
+const debounceSearch = () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => handleSearch(), 300)
+}
+const handleSearch = () => {
+  clearTimeout(searchTimer)
+  pagination.page = 1
+  fetchRules()
 }
 
 const openEditDialog = (row) => {
@@ -628,6 +660,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(searchTimer)
   mailboxSelectRef.value?.blur()
   statusSelectRef.value?.blur()
   dialogVisible.value = false

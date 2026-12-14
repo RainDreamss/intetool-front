@@ -109,6 +109,8 @@
 
 导出与全量查询须以 `per_page=500` 逐页拉取；用 `page_size=total` 一次拉全量会在 total>500 时被静默截断漏数据。后端另有 `GET /remotehosts/{id}` 与 `POST /api/remotehosts/search`（单主机搜索），前端未调用。
 
+主机凭证对象含 `port`（1-65535，默认 22）与 `auth_type`（`password` | `key`）；`password` / `private_key` 仅写入、任何响应不回显（私钥为 PEM 文本 ≤20000 字符，支持 RSA / Ed25519 / ECDSA，带口令的私钥不支持；格式在首次实际连接时才校验，创建仅查长度）。PUT 只更新显式提供字段，凭证空串/未传 = 不修改；切换 `auth_type` 须携带新凭证，否则后端合并态校验 400（中文 message）。写操作（bulk-add / bulk-delete）对非 root 用户自动经 sudo：密码认证用登录密码供 sudo，密钥认证要求目标机为该用户配置 NOPASSWD sudo，失败原因在 `results[].reason`（中文）逐条返回，前端原样展示。表单约定（HostsManagement）：凭证输入框按 `auth_type` 二选一显隐，编辑态 placeholder「留空表示不修改」，必填星号按「创建或切换了认证方式」动态显示（`passwordRequired` / `privateKeyRequired` computed），提交体显式挑字段（不带 id / created_at / updated_at，凭证只带当前认证方式一侧）。
+
 ## 七、emailApi.js → 后端 email_forwarder 模块
 
 后端文档：`email_forwarder_api.md`。后端 `url_prefix='/api'`，17 个请求定义全部命中。
@@ -134,6 +136,8 @@
 | DELETE | `/shield-rules/cleanup-expired` | `deleteExpiredRules` | ShieldRuleManagement |
 
 四个调用方均在 `src/components/email/`，由 EmailMonitor.vue 以 5 个 Tab 装配（「轮询设置」Tab 为 SchedulerSettings.vue，走 schedulerApi，见第十二节）。后端另有四个单资源 GET（`/mailboxes/{id}`、`/notification-bots/{id}`、`/forward-rules/{id}`、`/shield-rules/{id}`），前端未调用。
+
+`GET /forward-rules` 支持可选 `rule_name` 模糊过滤（规则名包含即命中）；`GET /shield-rules` 支持可选 `search`（对 10 个匹配条件字段——发件人/收件人/CC/主题/正文的「包含」与「不包含」——做 OR 模糊匹配）。`%` 与 `_` 由服务端按字面量转义，前端无需预处理；关键词上限 200 字符（输入框 maxlength 与后端 400 双保险）。搜索框约定：300ms 输入防抖自动查询，回车/清空/搜索按钮立即查询并清掉 pending 定时器（防重复请求）。
 
 库内敏感列（bot url/secret、邮箱 imap_server/imap_username/imap_password、云账号 AK/SK 等）服务端 Fernet 加密存储。响应形态：bot url 仍回显；secret 只出 `has_secret`；imap_password / ak / sk 不回显。长度上限：bot `url` ≤500、`secret` ≤256，邮箱 `imap_server` / `imap_username` / `imap_password` 各 ≤256，超限 400 `Validation_Error`（对应表单已有 max 校验）。bot URL 查重：创建或更新撞 url 均返回 409（message "Bot with this URL already exists"），由拦截器 4xx toast 承接，组件无需特殊处理。
 

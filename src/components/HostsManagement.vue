@@ -296,6 +296,9 @@
 
         <el-form-item label="用户名" prop="username">
           <el-input v-model="hostForm.username" placeholder="请输入用户名" />
+          <div class="field-hint">
+            非 root 用户也可用：写操作（添加/删除 hosts 条目）会自动经 sudo 执行。密码认证用登录密码供 sudo；密钥认证要求目标机为该用户配置 NOPASSWD sudo，否则写操作会失败并在结果中给出原因
+          </div>
         </el-form-item>
 
         <el-form-item label="认证方式" prop="auth_type">
@@ -305,8 +308,28 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="密码" prop="password">
-          <el-input v-model="hostForm.password" placeholder="请输入密码" type="password" show-password />
+        <!-- 凭证区按认证方式二选一显隐；编辑态留空 = 不修改（凭证任何响应不回显，无法回填） -->
+        <el-form-item v-if="hostForm.auth_type === 'password'" label="密码" prop="password" :required="passwordRequired">
+          <el-input
+            v-model="hostForm.password"
+            :placeholder="hostDialogMode === 'add' ? '请输入密码' : '留空表示不修改'"
+            type="password"
+            show-password
+          />
+        </el-form-item>
+
+        <el-form-item v-if="hostForm.auth_type === 'key'" label="私钥" prop="private_key" :required="privateKeyRequired">
+          <el-input
+            v-model="hostForm.private_key"
+            type="textarea"
+            :rows="6"
+            maxlength="20000"
+            show-word-limit
+            :placeholder="hostDialogMode === 'add' ? '请粘贴 PEM 格式私钥' : '留空表示不修改'"
+          />
+          <div class="field-hint">
+            支持 RSA / Ed25519 / ECDSA 的 PEM 文本，带口令（passphrase）的私钥暂不支持；私钥格式在首次实际连接时才校验
+          </div>
         </el-form-item>
 
         <el-form-item label="备注信息">
@@ -509,8 +532,20 @@ const hostForm = reactive({
   username: 'root',
   auth_type: 'password',
   password: '',
+  private_key: '',
   remark: ''
 })
+
+// 编辑模式下打开对话框时的原 auth_type（创建模式为 null）。
+// 凭证必填逻辑：创建时必填；编辑时若切换了认证方式则必填（库内没有另一类凭证，
+// 后端合并态校验会 400 中文提示），未切换则留空 = 不修改（后端 PUT 空凭证视为未提供）
+const editingAuthType = ref(null)
+const passwordRequired = computed(() =>
+  hostForm.auth_type === 'password' && (hostDialogMode.value === 'add' || editingAuthType.value !== 'password')
+)
+const privateKeyRequired = computed(() =>
+  hostForm.auth_type === 'key' && (hostDialogMode.value === 'add' || editingAuthType.value !== 'key')
+)
 
 // 表单验证规则
 const hostFormRules = {
@@ -524,11 +559,35 @@ const hostFormRules = {
   ],
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
+    { pattern: /^[a-zA-Z][a-zA-Z0-9._-]*$/, message: '用户名须以字母开头，仅含字母、数字、点、下划线、连字符', trigger: 'blur' },
     { min: 1, max: 50, message: '用户名长度在 1 到 50 个字符', trigger: 'blur' }
   ],
+  // 密码/私钥：动态必填（见 passwordRequired / privateKeyRequired），编辑态留空 = 不修改
   password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 1, max: 100, message: '密码长度在 1 到 100 个字符', trigger: 'blur' }
+    {
+      validator: (rule, value, callback) => {
+        if (passwordRequired.value && !value) {
+          callback(new Error('请输入密码'))
+        } else if (value && value.length > 100) {
+          callback(new Error('密码长度不超过 100 个字符'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur'
+    }
+  ],
+  private_key: [
+    {
+      validator: (rule, value, callback) => {
+        if (privateKeyRequired.value && !value) {
+          callback(new Error('请输入私钥'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur'
+    }
   ]
 }
 
@@ -546,11 +605,24 @@ const fetchRemoteHosts = async () => {
       remoteHosts.value = response.data.items
       submitHosts.value = response.data.items
 
-      // 如果有主机，默认选择第一个
       if (remoteHosts.value.length > 0) {
-        selectedHostId.value = remoteHosts.value[0].id
-        selectedHost.value = remoteHosts.value[0]
-        hostaddr.value = remoteHosts.value[0].host
+        // 保持当前选中：增删改后的刷新不得重置选择，否则选中项被悄悄换掉，
+        // 随后的「修改/删除主机」会作用到错误对象（2026-12-14 联调实测踩坑）。
+        // 仅当选中项已不存在（被删）或首次加载时才落到第一台
+        const still = remoteHosts.value.find(h => h.id === selectedHostId.value)
+        if (still) {
+          selectedHost.value = still // 刷新对象引用，携带刚编辑的字段
+          hostaddr.value = still.host
+        } else {
+          selectedHostId.value = remoteHosts.value[0].id
+          selectedHost.value = remoteHosts.value[0]
+          hostaddr.value = remoteHosts.value[0].host
+        }
+      } else {
+        // 列表清空（删掉最后一台）时同步清选中，禁用修改/删除按钮
+        selectedHostId.value = null
+        selectedHost.value = null
+        hostaddr.value = ''
       }
     }
   } catch (error) {
@@ -585,11 +657,25 @@ const showHostDialog = (mode, host = null) => {
     hostFormRef.value.resetFields()
   }
 
-  // 如果是编辑模式，填充表单数据
-  if (mode === 'edit' && host) {
-    Object.assign(hostForm, host)
-  } else if (mode === 'edit' && selectedHost.value) {
-    Object.assign(hostForm, selectedHost.value)
+  // 先恢复默认值，避免上次打开的残留（凭证字段尤其不能跨对话框残留）
+  Object.assign(hostForm, {
+    host: '',
+    port: 22,
+    username: 'root',
+    auth_type: 'password',
+    password: '',
+    private_key: '',
+    remark: ''
+  })
+  editingAuthType.value = null
+
+  // 编辑模式填充表单（响应含 port/auth_type；凭证不回显，留空 = 不修改）
+  const target = mode === 'edit' ? (host || selectedHost.value) : null
+  if (target) {
+    Object.assign(hostForm, target)
+    hostForm.password = ''
+    hostForm.private_key = ''
+    editingAuthType.value = target.auth_type || 'password'
   }
 
   hostDialogVisible.value = true
@@ -603,12 +689,24 @@ const handleHostSubmit = async () => {
     if (valid) {
       loading.dialog = true
       try {
+        // 显式挑选提交字段：不带 id/created_at/updated_at；凭证只带当前认证方式一侧，
+        // 留空不提交（PUT 未提供 = 不修改；创建时缺失由表单必填校验兜底）
+        const payload = {
+          host: hostForm.host,
+          port: hostForm.port,
+          username: hostForm.username,
+          auth_type: hostForm.auth_type,
+          remark: hostForm.remark
+        }
+        if (hostForm.auth_type === 'password') {
+          if (hostForm.password) payload.password = hostForm.password
+        } else if (hostForm.private_key) {
+          payload.private_key = hostForm.private_key
+        }
         if (hostDialogMode.value === 'add') {
-          // 添加主机
-          await hostsApi.createRemoteHost(hostForm)
+          await hostsApi.createRemoteHost(payload)
         } else {
-          // 修改主机
-          await hostsApi.updateRemoteHost(hostForm.id, hostForm)
+          await hostsApi.updateRemoteHost(hostForm.id, payload)
         }
 
         ElMessage.success(hostDialogMode.value === 'add' ? '主机添加成功' : '主机修改成功')
@@ -629,7 +727,7 @@ const handleDeleteHost = async () => {
 
   try {
     await ElMessageBox.confirm(
-      `确定要删除主机 ${selectedHost.value.host} 吗？`,
+      `确定要删除主机「${selectedHost.value.remark || '无备注'}」（${selectedHost.value.host}）吗？`,
       '确认删除',
       {
         confirmButtonText: '确定',
@@ -1351,5 +1449,13 @@ const submitConfig = async () => {
 .copy-icon:hover {
   color: var(--it-color-primary);
   transform: scale(1.2);
+}
+
+/* 对话框字段级提示（sudo 语义 / 私钥格式） */
+.field-hint {
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--it-text-secondary);
 }
 </style>
