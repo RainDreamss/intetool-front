@@ -1,6 +1,6 @@
 <template>
-  <div class="email-monitor-container">
-    <el-card class="box-card">
+  <div class="it-page">
+    <el-card>
       <!-- 页面标题已由导航栏承载，注释卡片头部
       <template #header>
         <div class="card-header">
@@ -82,16 +82,6 @@ const activeTab = ref('shield')
 </script>
 
 <style scoped>
-.email-monitor-container {
-  padding: 8px;
-  min-height: calc(100vh - 40px);
-}
-
-.box-card {
-  width: 100%;
-  min-height: calc(100vh - 40px);
-}
-
 .card-content {
   padding: 20px 0;
   display: flex;
@@ -163,14 +153,6 @@ const activeTab = ref('shield')
 }
 
 @media (max-width: 768px) {
-  .email-monitor-container {
-    padding: 10px;
-  }
-  
-  .box-card {
-    min-height: calc(100vh - 100px);
-  }
-  
   :deep(.el-tabs--border-card > .el-tabs__content) {
     padding: 16px;
   }

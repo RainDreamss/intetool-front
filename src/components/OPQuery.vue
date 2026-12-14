@@ -1,5 +1,5 @@
 <template>
-  <div class="op-query-container">
+  <div class="it-page op-query-shell">
     <el-card class="box-card">
       <!-- 页面标题已由导航栏承载，注释卡片头部
       <template #header>
@@ -1744,16 +1744,14 @@ const runDnsCheck = async () => {
 </script>
 
 <style scoped>
-.op-query-container {
-  padding: 8px;
+/* OP 查询是「查询区固定 + 表格内滚」的应用式布局：高度锁视口、整页不出滚动条。
+   padding 与纵向节奏由 .it-page 提供，这里只补高度与溢出（border-box，padding 含在内） */
+.op-query-shell {
   height: calc(100vh - 40px);
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
 }
 
 .box-card {
-  width: 100%;
   flex: 1;
   min-height: 0;
   display: flex;

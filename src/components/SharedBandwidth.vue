@@ -1,6 +1,6 @@
 <template>
-  <div class="shared-bandwidth-container">
-    <el-card class="box-card">
+  <div class="it-page">
+    <el-card>
       <!-- 页面标题已由导航栏承载，注释卡片头部
       <template #header>
         <div class="card-header">
@@ -1363,16 +1363,6 @@ const exportToExcel = () => {
 </script>
 
 <style scoped>
-.shared-bandwidth-container {
-  padding: 8px;
-  min-height: calc(100vh - 40px);
-}
-
-.box-card {
-  width: 100%;
-  min-height: calc(100vh - 40px);
-}
-
 .card-content {
   padding: 8px 0;
 }
@@ -1717,10 +1707,6 @@ const exportToExcel = () => {
         :deep(.el-form-item__label) {
           font-size: 12px;
           margin-bottom: 6px;
-        }
-        
-        .shared-bandwidth-container {
-          padding: 8px;
         }
         
         .search-card {

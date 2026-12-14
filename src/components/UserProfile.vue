@@ -1,8 +1,8 @@
 <template>
-  <div class="user-profile">
-    <div class="profile-header">
-      <h2>个人信息</h2>
-      <p>管理您的个人信息和安全设置</p>
+  <div class="it-page user-profile">
+    <div class="it-page-header">
+      <h2 class="it-page-title">个人信息</h2>
+      <p class="it-page-subtitle">管理您的个人信息和安全设置</p>
     </div>
 
     <div class="profile-content">
@@ -331,27 +331,10 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 表单页有意居中限宽：输入区在宽屏上不拉散，与骨架的全宽卡片页不同 */
 .user-profile {
-  padding: 20px;
   max-width: 800px;
   margin: 0 auto;
-}
-
-.profile-header {
-  margin-bottom: 30px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--it-border-light);
-}
-
-.profile-header h2 {
-  margin: 0 0 8px 0;
-  color: var(--it-text-primary);
-}
-
-.profile-header p {
-  margin: 0;
-  color: var(--it-text-secondary);
-  font-size: 14px;
 }
 
 .profile-content {
@@ -390,10 +373,6 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
-  .user-profile {
-    padding: 16px;
-  }
-  
   .profile-section {
     padding: 16px;
   }

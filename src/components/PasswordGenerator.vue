@@ -1,6 +1,6 @@
 <template>
-  <div class="password-generator-container">
-    <el-card class="box-card">
+  <div class="it-page">
+    <el-card>
       <!-- 页面标题已由导航栏承载，注释卡片头部
       <template #header>
         <div class="card-header">
@@ -384,16 +384,6 @@ generatePassword()
 </script>
 
 <style scoped>
-.password-generator-container {
-  padding: 8px;
-  min-height: calc(100vh - 40px);
-}
-
-.box-card {
-  width: 100%;
-  min-height: calc(100vh - 40px);
-}
-
 .card-content {
   padding: 20px 0;
 }
@@ -649,14 +639,6 @@ generatePassword()
 
 /* 响应式样式 */
 @media (max-width: 768px) {
-  .password-generator-container {
-    padding: 12px;
-  }
-  
-  .box-card {
-    padding: 12px;
-  }
-  
   .card-content {
     padding: 12px 0;
   }
@@ -707,10 +689,6 @@ generatePassword()
 
 /* 小屏幕响应式 */
 @media (max-width: 480px) {
-  .password-generator-container {
-    padding: 8px;
-  }
-  
   /* 密码选项在小屏幕的布局 */
   .password-options-row .el-form {
     flex-direction: column;

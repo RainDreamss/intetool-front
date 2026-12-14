@@ -1,8 +1,8 @@
 <template>
-  <div class="user-management">
-    <div class="management-header">
-      <h2>用户管理</h2>
-      <div class="header-actions">
+  <div class="it-page">
+    <div class="it-page-header">
+      <h2 class="it-page-title">用户管理</h2>
+      <div class="it-card-actions">
         <el-button type="primary" @click="showCreateDialog = true">
           <el-icon><Plus /></el-icon>
           创建用户
@@ -778,34 +778,16 @@ const handleLoginSuccess = () => {
 </script>
 
 <style scoped>
-.user-management {
-  padding: 20px;
-}
-
-.management-header {
-  display: flex;
+/* 页头全局类是「标题 + 说明」左对齐布局，这里覆盖为两端对齐以承载右侧「创建用户」按钮 */
+.it-page-header {
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--it-border-light);
-}
-
-.management-header h2 {
-  margin: 0;
-  color: var(--it-text-primary);
-}
-
-.header-actions {
-  display: flex;
-  gap: 12px;
 }
 
 .search-section {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  margin-bottom: 24px;
   padding: 20px;
   background-color: var(--it-bg-soft);
   border-radius: 8px;

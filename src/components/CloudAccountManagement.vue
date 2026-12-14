@@ -1,6 +1,6 @@
 <template>
-  <div class="cloud-account-container">
-    <el-card class="box-card">
+  <div class="it-page">
+    <el-card>
       <template #header>
         <div class="it-card-head">
           <!-- <span>云账号管理</span> -->
@@ -428,14 +428,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.cloud-account-container {
-  padding: 8px;
-}
-
-.box-card {
-  width: 100%;
-}
-
 .search-bar {
   margin-bottom: 20px;
   padding: 15px;

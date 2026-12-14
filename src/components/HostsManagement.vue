@@ -1,6 +1,6 @@
 <template>
-  <div class="hosts-management-container">
-    <el-card class="box-card">
+  <div class="it-page">
+    <el-card>
       <!-- 页面标题已由导航栏承载，注释卡片头部
       <template #header>
         <div class="card-header">
@@ -1239,12 +1239,6 @@ const submitConfig = async () => {
 </script>
 
 <style scoped>
-/* 容器样式 */
-.hosts-management-container {
-  padding: 8px;
-  min-height: calc(100vh - 40px);
-}
-
 /* 表单容器 */
 .hosts-form-container {
   width: 100%;
@@ -1303,12 +1297,6 @@ const submitConfig = async () => {
 /* 表单行样式优化 */
 .form-row {
   margin-bottom: 0;
-}
-
-/* 主卡片样式 */
-.box-card {
-  width: 100%;
-  min-height: calc(100vh - 40px);
 }
 
 .card-content {

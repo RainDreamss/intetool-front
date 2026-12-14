@@ -1,6 +1,6 @@
 <template>
-  <div class="group-management-container">
-    <el-card class="box-card">
+  <div class="it-page">
+    <el-card>
       <template #header>
         <div class="it-card-head">
           <!-- <span>分组管理</span> -->
@@ -465,16 +465,6 @@ const handleLoginSuccess = () => {
 </script>
 
 <style scoped>
-.group-management-container {
-  padding: 8px;
-  min-height: calc(100vh - 40px);
-}
-
-.box-card {
-  width: 100%;
-  min-height: calc(100vh - 40px);
-}
-
 .search-area {
   display: flex;
   align-items: center;
