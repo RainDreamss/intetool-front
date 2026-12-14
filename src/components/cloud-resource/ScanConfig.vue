@@ -75,6 +75,15 @@
             <el-table-column label="过滤配置摘要" min-width="180" show-overflow-tooltip>
               <template #default="{ row }">{{ configSummary(row.config) }}</template>
             </el-table-column>
+            <el-table-column label="创建人" width="110" show-overflow-tooltip>
+              <template #default="{ row }">{{ creatorLabel(row) }}</template>
+            </el-table-column>
+            <el-table-column label="创建时间" width="160">
+              <template #default="{ row }">{{ fmtTime(row.created_at) }}</template>
+            </el-table-column>
+            <el-table-column label="更新时间" width="160">
+              <template #default="{ row }">{{ fmtTime(row.updated_at) }}</template>
+            </el-table-column>
             <el-table-column label="操作" width="130">
               <template #default="{ row }">
                 <el-button size="small" text type="primary" :icon="Edit" @click="openEditProfile(row)">
@@ -323,6 +332,7 @@ import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Edit } from '@element-plus/icons-vue'
 import alarmScanApi from '../../services/alarmScanApi'
+import userApi from '../../services/userApi'
 
 // 配置管理面板：扫描 Profile（过滤配置）+ Namespace↔资源类型映射。
 // 契约唯一来源：后端 docs/alarm_scan_api.md 第 4/5 节；本面板仅 admin 可见（父组件控制），内部写操作不再判角色。
@@ -738,7 +748,31 @@ const handleDeleteNsMap = async (row) => {
   }
 }
 
-onMounted(loadProfiles)
+// 创建人 ID → 用户名：契约只给 created_by 用户 ID（alarm_scan_api.md §4），
+// 拉一次用户列表建映射；本面板仅 admin 可见，取名单失败时回落显示 #ID
+const userNameById = ref({})
+const loadUserNames = async () => {
+  try {
+    const res = await userApi.getUsers({ per_page: 100 })
+    const map = {}
+    for (const u of res.data.items || []) map[u.id] = u.username
+    userNameById.value = map
+  } catch (error) {
+    console.error('加载用户名单失败，创建人列回落显示 ID:', error)
+  }
+}
+const creatorLabel = (row) => {
+  if (row.created_by == null) return '-'
+  return userNameById.value[row.created_by] || `#${row.created_by}`
+}
+
+// 时间展示口径与 cloud-resource 其余面板一致：本地时区 toLocaleString
+const fmtTime = (v) => (v ? new Date(v).toLocaleString('zh-CN') : '-')
+
+onMounted(() => {
+  loadProfiles()
+  loadUserNames()
+})
 </script>
 
 <style scoped>
