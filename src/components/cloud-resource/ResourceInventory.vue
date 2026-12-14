@@ -387,8 +387,9 @@ const typePieOption = computed(() => {
 })
 
 const regionBarOption = computed(() => {
-  // 横向柱图 y 轴自下而上，升序排列让数量最多的地域显示在顶部
-  const rows = [...chartRegionRows.value].sort((a, b) => a.count - b.count)
+  // 横向柱图 y 轴自下而上，升序排列让数量最多的地域显示在顶部。
+  // 注意 chartRegionRows 已映射为 { name, value }（与饼图同源），此处不得再取 group_name/count
+  const rows = [...chartRegionRows.value].sort((a, b) => a.value - b.value)
   return {
     color: tc.value.palette,
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
@@ -400,13 +401,13 @@ const regionBarOption = computed(() => {
     },
     yAxis: {
       type: 'category',
-      data: rows.map(r => r.group_name),
+      data: rows.map(r => r.name),
       axisLine: { lineStyle: { color: tc.value.axisLine } },
       axisLabel: { color: tc.value.textColor }
     },
     series: [{
       type: 'bar',
-      data: rows.map(r => r.count),
+      data: rows.map(r => r.value),
       barMaxWidth: 18,
       itemStyle: { borderRadius: [0, 4, 4, 0] }
     }]
