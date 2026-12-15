@@ -70,6 +70,18 @@ const alarmScanApi = {
     })
   },
 
+  // 账号当前实际生效的过滤配置与来源（后端 05a294b，docs/alarm_scan_api.md §4）：
+  // 与扫描时自动解析严格同源（账号级 active → 云级默认 active → 空配置），只读、登录即可。
+  // 返回 data: { account_en_name, provider, resolved: profile行|null（null=空配置不过滤）,
+  //             source: 'account'|'provider_default'|'none' }
+  resolveProfile(accountEnName) {
+    return request({
+      url: '/scan-profiles/resolve',
+      method: 'get',
+      params: { account: accountEnName }
+    })
+  },
+
   // data: { name, provider, account_en_name?(省略=云级默认), is_active, config }；同三元组重名 409
   createProfile(data) {
     return request({

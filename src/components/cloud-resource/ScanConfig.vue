@@ -49,6 +49,19 @@
             </div>
           </div>
 
+          <!-- 当前生效配置（后端 05a294b GET /scan-profiles/resolve，与扫描时自动解析严格同源，
+               替代前端拉全列表自行推断）；仅选中具体账号时展示 -->
+          <div v-if="profileFilters.account && resolvedInfo" class="resolve-banner">
+            <span class="resolve-label">该账号当前生效：</span>
+            <template v-if="resolvedInfo.resolved">
+              <el-tag size="small" :type="resolvedInfo.source === 'account' ? 'success' : 'warning'" effect="plain">
+                {{ resolvedInfo.source === 'account' ? '账号级' : '云级默认' }}
+              </el-tag>
+              <span class="resolve-name">{{ resolvedInfo.resolved.name }}</span>
+            </template>
+            <el-tag v-else size="small" type="info" effect="plain">空配置（不过滤）</el-tag>
+          </div>
+
           <el-table v-loading="profileLoading" :data="profiles">
             <el-table-column prop="name" label="名称" min-width="160" show-overflow-tooltip />
             <el-table-column label="厂商" width="110">
@@ -396,6 +409,24 @@ const loadProfiles = async () => {
 const handleProfileFilterChange = () => {
   profilePage.value = 1
   loadProfiles()
+  loadResolved()
+}
+
+// 当前生效的过滤配置（后端 05a294b resolve 端点）：选中具体账号才查询；
+// 配置增删改（含 is_active 切换）都可能改变解析结果，CRUD 成功后同步刷新
+const resolvedInfo = ref(null)
+const loadResolved = async () => {
+  if (!profileFilters.account) {
+    resolvedInfo.value = null
+    return
+  }
+  try {
+    const res = await alarmScanApi.resolveProfile(profileFilters.account)
+    resolvedInfo.value = res.data
+  } catch (error) {
+    console.error('加载当前生效过滤配置失败:', error)
+    resolvedInfo.value = null
+  }
 }
 
 const handleProfileProviderChange = (value) => {
@@ -616,6 +647,7 @@ const handleSubmitProfile = async () => {
     ElMessage.success('已保存')
     profileDialogVisible.value = false
     loadProfiles()
+    loadResolved()
   } catch (error) {
     // 409 重名等错误提示已由拦截器弹出，这里只记日志
     console.error('保存扫描 Profile 失败:', error)
@@ -631,6 +663,7 @@ const handleDeleteProfile = async (row) => {
     // 当前页删空时回退一页，避免停在空页
     if (profiles.value.length === 1 && profilePage.value > 1) profilePage.value -= 1
     loadProfiles()
+    loadResolved()
   } catch (error) {
     console.error('删除扫描 Profile 失败:', error)
   }
@@ -793,6 +826,22 @@ onMounted(() => {
   align-items: center;
   gap: var(--it-space-md);
   flex-wrap: wrap;
+}
+
+.resolve-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--it-space-sm);
+  font-size: var(--it-font-body);
+  color: var(--it-text-regular);
+}
+
+.resolve-label {
+  color: var(--it-text-secondary);
+}
+
+.resolve-name {
+  font-weight: 500;
 }
 
 .filter-provider {

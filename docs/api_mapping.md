@@ -165,7 +165,7 @@
 
 ## 九、cloudResourceApi.js → 后端 cloud_resource 模块
 
-后端文档：`cloud_resource_api.md`。仅阿里云支持同步（写操作），查询类接口不受厂商限制；未支持的厂商发起同步返回 400，前端按 `SUPPORTED_PROVIDERS` 约定禁用写按钮并提示「该云厂商即将支持」。
+后端文档：`cloud_resource_api.md`。同步（写操作）已支持全部四云 aliyun / volcengine / tencentcloud / huaweicloud（后端 Phase 5 c314038+03e1b67、华为 588621f，与 `cid_data_service.RESOURCE_SYNC_SUPPORTED_PROVIDERS` 保持一致），查询类接口不受厂商限制；未来新增厂商未支持前发起同步返回 400，前端按 `SUPPORTED_PROVIDERS` 约定禁用写按钮并提示「该云厂商即将支持」。厂商差异前端无感：腾讯 `expected_total` 恒 null（`?? '-'` 兜住）、华为为服务端独立计数且有值；华为 region 可能出现 `global`（IAM 等全局资源，正常展示）。**火山 `resource_id` 存在合成形态**「原生id@类型@地域」（如 `default@Kafka.allowlist@cn-beijing`，后端 79539d7 对重复原生 id 消歧）：前端一律当不透明字符串（展示/复制/勾选/例外项原样回传），不解析、不假设分隔符；资产列表可能出现一条 status=gone 的旧原生 id 行（消歧前合并行的软删），属预期。
 
 | 方法 | URL | 后端 | service 方法 | 调用方 |
 |---|---|---|---|---|
@@ -184,7 +184,7 @@
 
 ## 十、alarmRuleApi.js → 后端 alarm_rule 模块
 
-后端文档：`alarm_rule_api.md`。仅阿里云支持同步；规则数据按账号整替更新（每次成功同步覆盖旧数据）。
+后端文档：`alarm_rule_api.md`。同步已支持全部四云（同第九节）；规则数据按账号整替更新（每次成功同步覆盖旧数据）。**华为特有顺序依赖**（588621f）：告警规则按地域管理、地域清单来自该账号已同步资产，必须先「刷新资产」成功再「同步规则」，顺序反了 400 且 message 为中文可操作提示（拦截器直接透传展示）；前端 AlarmRulesPanel 对华为账号做前置预检（最近资产同步 success/partial 才解禁按钮，tooltip 说明原因；预检接口异常时放行，由后端 400 兜底），Tab 激活时重查以感知刚完成的资产刷新。
 
 | 方法 | URL | 后端 | service 方法 | 调用方 |
 |---|---|---|---|---|
@@ -194,7 +194,7 @@
 | POST | `/alarm-rules/syncs/{syncId}/cancel` | ✅ 🔑 admin/oper | `cancelSync` | AlarmRulesPanel.vue |
 | GET | `/alarm-rules` | ✅ 🔑 | `getRules` | AlarmRulesPanel.vue |
 
-任务行的 `warning` 在 status=success 时也可能有值（0 规则的权限静默失败提示 / PARSE_ERROR 行提示），前端以非阻断警示条展示，不得静默；`scope_counts`（INSTANCE/ALL/TAG/GROUP/PARSE_ERROR 分布）在同步历史行内以小标签展示。`GET /alarm-rules/syncs` 支持可选 `status` 单值过滤（pending/running/success/failed；空串等价不传，非法非空 400；与 account/分页 AND 交集；列表恒 id 降序），故 `status=success&per_page=1` 可精确取最近一次成功（total=0 即从未成功）。后端 1583314 已上线且本地后端已含该提交（2026-12-15 实测：非法值 400 Validation_Error、空串等价不传、status=failed 过滤正确返回 total=0），前端已于 2026-12-15 切换为 `status=success&per_page=1` 精确查询（AlarmRulesPanel.loadLatestSync / ScanCenter.loadRulePrereq，旧「单页 100 条内 find success」缓解写法已删）。
+任务行的 `warning` 在 status=success 时也可能有值（0 规则的权限静默失败提示 / PARSE_ERROR 行提示 / 华为 GLOBAL_DIMENSION 全局规则英文提示，中文化归后端统一立项），前端以非阻断警示条展示，不得静默；`scope_counts`（INSTANCE/ALL/TAG/GROUP/GLOBAL_DIMENSION/PARSE_ERROR 分布，GLOBAL_DIMENSION 为华为全局规则新增键）在同步历史行内以小标签展示，前端为通用遍历渲染、新增键自动出标签。`GET /alarm-rules/syncs` 支持可选 `status` 单值过滤（pending/running/success/failed；空串等价不传，非法非空 400；与 account/分页 AND 交集；列表恒 id 降序），故 `status=success&per_page=1` 可精确取最近一次成功（total=0 即从未成功）。后端 1583314 已上线且本地后端已含该提交（2026-12-15 实测：非法值 400 Validation_Error、空串等价不传、status=failed 过滤正确返回 total=0），前端已于 2026-12-15 切换为 `status=success&per_page=1` 精确查询（AlarmRulesPanel.loadLatestSync / ScanCenter.loadRulePrereq，旧「单页 100 条内 find success」缓解写法已删）。
 
 `GET /alarm-rules/syncs` 查询参数：`account`、`status`（单值 pending/running/success/failed，空串等价不传，非法值 400，后端 1583314）、`page`、`per_page`。「上次同步」与扫描前置均用 `status=success&per_page=1` 直接取最近成功记录。
 
@@ -213,6 +213,7 @@
 | GET | `/scans/{scanId}/findings` | ✅ 🔑 | `getFindings` | ScanCenter.vue |
 | GET | `/scans/{scanId}/export` | ✅ 🔑 文件流 | `exportFindings` | ScanCenter.vue（走 api.js `download()` 通道，见通用约定「文件流例外」） |
 | GET | `/scan-profiles` | ✅ 🔑 | `getProfiles` | ScanCenter.vue、ScanConfig.vue、ScanSchedules.vue |
+| GET | `/scan-profiles/resolve` | ✅ 🔑（只读，登录即可不限角色） | `resolveProfile` | ScanConfig.vue（选中账号时展示「该账号当前生效」横幅，后端 05a294b） |
 | POST | `/scan-profiles` | ✅ 🔑 admin | `createProfile` | ScanConfig.vue |
 | PUT | `/scan-profiles/{id}` | ✅ 🔑 admin | `updateProfile` | ScanConfig.vue |
 | DELETE | `/scan-profiles/{id}` | ✅ 🔑 admin | `deleteProfile` | ScanConfig.vue |
@@ -233,7 +234,7 @@
 
 处置闭环 `/scan-shields`（§9）：屏蔽键为 (account_en_name, resource_id)，只服务「真豁免监控」的资源。POST 为 upsert 语义：同键已有记录时无论原状态（active/released/revoked）一律复活并返回原 id 与 201，「重新屏蔽」直接再 POST 即可。展示一律用 `effective_status`（active/expired/released/revoked）而非 `status`：「已到期」是派生态不落库（expired 行库内 status 仍 active）。PUT 仅 active 行可改，released/revoked 返回 400 引导走 POST 复活；`expires_at` 显式 null=转永久、`reason` 显式 null 视为未提供。失效三通道：资源释放自动 released（扫描 worker 判定前置）、到期派生 expired 重新浮出复核、手动 DELETE 置 revoked（软删留审计，幂等）。findings 行带读取侧派生的 `disposition`（new/shielded/expired），列表与导出的 `disposition` 参数缺省均为 `new,expired`（默认隐藏已屏蔽），前端筛选器显式传同值并让导出携带当前筛选态（所见即所得）；扫描详情的 `disposition_summary` 三桶实时派生、仅详情响应携带（列表行没有），ScanCenter 渲染最近扫描后需补拉一次 `getScan`。findings 行不带 shield id：ScanCenter 行内编辑/续期/解除前先按 `account_en_name + status=all` 查屏蔽列表、按 `resource_id` 匹配定位行——不能用 `status=active`：列表过滤按派生态会排除「到期待复核」行，而行内续期恰恰主要服务到期行（2026-12-15 实测踩坑后修正）；屏蔽键唯一且 upsert 复用同一行，按 resource_id 匹配安全，命中后再校验 effective_status ∈ {active, expired} 防竞态。ShieldDialog 为 ScanCenter 行内与「屏蔽管理」Tab 共用对话框（create=POST / edit=PUT）。
 
-`GET /scans` 同样支持 `status` 过滤（语义同上；前端现有 getScans 消费方——接管进行中扫描、最近扫描渲染、仪表盘卡片、历史抽屉——都需要任意状态的最新记录，暂未消费该参数）。扫描任务 status 枚举仅 pending/running/success/failed：用户取消与线程崩溃均归 failed，**无 partial**（partial 只属于资产同步任务；扫描前置接受的「可用资产同步」含 success/partial 资产快照，系混淆源）；导出口径严格 `status=='success'`，其余 409。`PUT /alarm-ns-type-map/{id}` 可更新字段仅 namespace/resource_type_pattern/note（provider 不可改，携带被静默忽略，与前端「编辑时厂商不可改」UI 一致）。`GET /scan-profiles` 响应行 = id/name/provider/account_en_name（null=云级默认）/config/is_active/created_by/created_at/updated_at + 标准外壳；created_by/created_at/updated_at 前端暂未消费（可选展示增强）。
+`GET /scans` 同样支持 `status` 过滤（语义同上；前端现有 getScans 消费方——接管进行中扫描、最近扫描渲染、仪表盘卡片、历史抽屉——都需要任意状态的最新记录，暂未消费该参数）。扫描任务 status 枚举仅 pending/running/success/failed：用户取消与线程崩溃均归 failed，**无 partial**（partial 只属于资产同步任务；扫描前置接受的「可用资产同步」含 success/partial 资产快照，系混淆源）；导出口径严格 `status=='success'`，其余 409。`PUT /alarm-ns-type-map/{id}` 可更新字段仅 namespace/resource_type_pattern/note（provider 不可改，携带被静默忽略，与前端「编辑时厂商不可改」UI 一致）。`GET /scan-profiles` 响应行 = id/name/provider/account_en_name（null=云级默认）/config/is_active/created_by/created_at/updated_at + 标准外壳；created_by/created_at/updated_at 已由 ScanConfig 列表消费（46000f6 增三列）。`GET /scan-profiles/resolve?account=<en_name>`（后端 05a294b）返回该账号当前实际生效的 profile 与来源 `data={account_en_name, provider, resolved: profile行|null（null=空配置不过滤）, source: account/provider_default/none}`，与扫描时自动解析（账号级 active → 云级默认 active → 空配置）严格同源，前端用它替代「拉全列表自行推断」，在 ScanConfig 选中账号时展示「当前生效」横幅（账号级绿标/云级默认黄标/空配置灰标），profile 增删改后同步刷新。
 
 定时扫描计划 `/scan-schedules`：每账号最多一条，同账号重复 409。计划不是任务：调度器 tick 固定 60s 粒度，到期以计划创建人身份发起普通扫描（与手动 `POST /scans` 同管线，进度/取消/导出/历史全复用）。到期语义：`last_run_at` 为空即视为到期，启用状态下新建后约 1 分钟内首次触发（创建对话框有文案警示）。`last_status` 三态前端徽标：`triggered` 绿「已触发」/ `skipped_in_flight` 灰「跳过 · 扫描运行中」（正常现象非错误）/ `error` 红「失败」+ tooltip 展示 `last_error` 与引导「请先完成资产与规则同步」；`null` 显示「尚未触发」。PUT 语义：`profile_id`/`scope` 显式 null=恢复自动解析/默认范围，`enabled`/`interval_minutes` 显式 null 视为未提供。前端 v1 收窄两处：不做 scope 编辑（创建不传走默认全量，编辑不提交保持原值）；间隔默认 1440 分钟（运维习惯：监控扫描一般 1 天）。单条 `GET /scan-schedules/{id}` 前端无调用方，未封装。
 

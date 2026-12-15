@@ -209,6 +209,7 @@ import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh, Clock } from '@element-plus/icons-vue'
 import alarmRuleApi from '../../services/alarmRuleApi'
+import cloudResourceApi from '../../services/cloudResourceApi'
 import { createTaskPoller } from '../../utils/taskPoll'
 import { useUserStore } from '../../stores/userStore'
 import TaskStatusTag from './TaskStatusTag.vue'
@@ -218,17 +219,42 @@ import TaskStatusTag from './TaskStatusTag.vue'
 const props = defineProps({
   account: { type: String, default: '' },
   provider: { type: String, default: '' },
-  canOperateProvider: { type: Boolean, default: false }
+  canOperateProvider: { type: Boolean, default: false },
+  active: { type: Boolean, default: false } // 所在 Tab 是否激活：激活时重查华为资产前置
 })
 
 const userStore = useUserStore()
-// 写操作 = 角色（admin/oper）且厂商受支持；真实校验在后端，这里只做 UI 显隐/禁用
+
+// 华为特有顺序依赖（后端 588621f）：告警规则按地域管理，地域清单来自该账号
+// 已同步的资产——必须先资产同步成功再同步规则，否则 400（中文引导文案）。
+// 这里做前置预检置灰按钮，避免必失败请求；阿里/火山/腾讯无此依赖，恒 true。
+// 预检失败（接口异常）时放行，由后端 400 中文提示兜底，不因预检故障卡死入口
+const huaweiAssetReady = ref(true)
+const checkHuaweiAssetPrereq = async () => {
+  if (props.provider !== 'huaweicloud' || !props.account) {
+    huaweiAssetReady.value = true
+    return
+  }
+  try {
+    const res = await cloudResourceApi.getSyncs({ account: props.account, per_page: 1 })
+    const latest = res.data.items?.[0]
+    // 资产可用口径与扫描前置一致：success/partial 均算有效快照
+    huaweiAssetReady.value = !!latest && ['success', 'partial'].includes(latest.status)
+  } catch (error) {
+    console.error('检查华为资产同步前置失败:', error)
+    huaweiAssetReady.value = true
+  }
+}
+
+// 写操作 = 角色（admin/oper）且厂商受支持且（华为）资产前置就绪；真实校验在后端，这里只做 UI 显隐/禁用
 const canWrite = computed(() =>
-  (userStore.isAdmin || userStore.isOperator) && props.canOperateProvider
+  (userStore.isAdmin || userStore.isOperator) && props.canOperateProvider && huaweiAssetReady.value
 )
-const writeDisabledReason = computed(() =>
-  props.canOperateProvider ? '需要管理员或运营角色' : '该云厂商即将支持'
-)
+const writeDisabledReason = computed(() => {
+  if (!props.canOperateProvider) return '该云厂商即将支持'
+  if (!huaweiAssetReady.value) return '华为云告警规则按地域管理，地域清单来自已同步资产：请先在「资产清单」完成刷新资产，再同步规则'
+  return '需要管理员或运营角色'
+})
 
 // 时间一律 new Date 解析 +00:00 ISO 后转本地时区（仓库约定，无格式 shim）
 const fmtTime = (v) => (v ? new Date(v).toLocaleString('zh-CN') : '-')
@@ -431,10 +457,16 @@ const scopeCountEntries = (counts) => (counts ? Object.entries(counts) : [])
 // ---- 生命周期与账号切换 ----
 const loadAll = () => {
   if (!props.account) return
+  checkHuaweiAssetPrereq()
   loadLatestSync()
   loadRules()
   resumeRunningTask()
 }
+
+// 回到本 Tab 时重查华为资产前置（用户可能刚在「资产清单」完成刷新资产）
+watch(() => props.active, (val) => {
+  if (val) checkHuaweiAssetPrereq()
+})
 
 watch(() => props.account, (val, old) => {
   if (val === old) return

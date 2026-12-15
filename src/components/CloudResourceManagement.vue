@@ -27,7 +27,7 @@
           </el-option>
         </el-select>
         <span v-if="account && !canOperateProvider" class="account-hint">
-          仅阿里云 / 火山云 / 腾讯云支持刷新 / 同步 / 扫描，其他厂商即将支持（查询不受影响）
+          该云厂商暂不支持刷新 / 同步 / 扫描，即将支持（查询不受影响）
         </span>
         <span v-else-if="!accountsLoading && !accounts.length" class="account-hint">
           暂无云账号；管理员可经右上角头像下拉「云账号管理」添加
@@ -57,6 +57,7 @@
           :account="account"
           :provider="provider"
           :can-operate-provider="canOperateProvider"
+          :active="activeTab === 'rules'"
         />
       </el-tab-pane>
       <el-tab-pane name="scan" lazy>
@@ -124,11 +125,11 @@ const userStore = useUserStore()
 const route = useRoute()
 const isAdmin = computed(() => userStore.isAdmin)
 
-// 资源清单与告警规则同步的支持矩阵，与后端 cid_data_service.RESOURCE/ALARM_SYNC_SUPPORTED_PROVIDERS
-// 保持一致：阿里云 / 火山 / 腾讯已交付（后端 Phase 5，c314038 + 03e1b67）；华为顺延下期，
-// 未支持的厂商发起写操作返回 400。扫描为库内计算无厂商 gate，随本数组放开。
-// 注意：SharedBandwidth.vue 的同名 SUPPORTED_PROVIDERS 是带宽排行自己的矩阵，两者不联动。
-const SUPPORTED_PROVIDERS = ['aliyun', 'volcengine', 'tencentcloud']
+// 资源清单 / 告警规则同步 / 扫描的支持矩阵，与后端 cid_data_service.RESOURCE/ALARM_SYNC_SUPPORTED_PROVIDERS
+// 保持一致：四云全部交付（Phase 5 c314038/03e1b67 + 华为 588621f）。门控与「即将支持」
+// 提示仅对未来新增厂商生效。华为有顺序依赖（先刷资产再同步规则），在 AlarmRulesPanel 内做前置置灰。
+// 注意：SharedBandwidth.vue 的同名 SUPPORTED_PROVIDERS 是带宽排行自己的矩阵（不含腾讯），两者不联动。
+const SUPPORTED_PROVIDERS = ['aliyun', 'volcengine', 'tencentcloud', 'huaweicloud']
 const PROVIDER_LABELS = {
   aliyun: '阿里云',
   huaweicloud: '华为云',
