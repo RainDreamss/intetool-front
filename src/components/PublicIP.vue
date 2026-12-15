@@ -854,44 +854,48 @@ onBeforeUnmount(() => {
   font-weight: 500;
 }
 
-/* 无边框表格样式 */
+/* 无边框表格样式。:deep 编译后带 [data-v] 前缀，特异性稳压 element-plus 的
+   .el-table--border .el-table__cell (0,2,0)；根元素 border 与 .el-table--border
+   同分，靠组件样式后注入取胜，均无需 !important（同 OPQuery 批） */
 .no-border-table {
-  border: none !important;
+  border: none;
 }
 
 :deep(.no-border-table .el-table__inner-wrapper::before),
 :deep(.no-border-table .el-table__inner-wrapper::after) {
-  display: none !important;
+  display: none;
 }
 
 :deep(.no-border-table.el-table--border .el-table__body-wrapper .el-table__cell) {
-  border-right: none !important;
-  border-bottom: none !important;
+  border-right: none;
+  border-bottom: none;
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper .el-table__cell) {
-  border-right: none !important;
-  border-bottom: none !important;
+  border-right: none;
+  border-bottom: none;
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell) {
-  border-right: 1px solid var(--it-border-lighter) !important;
+  border-right: 1px solid var(--it-border-lighter);
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell:last-child) {
-  border-right: none !important;
+  border-right: none;
 }
 
-/* 表头列样式 */
+/* 表头列样式（自有类，无竞争对手） */
 .column-header {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  cursor: pointer !important;
-  white-space: nowrap !important;
-  flex: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
 }
 
+/* display 的 !important 是正当例外：表头复制图标挂着 v-show（写行内 display:none），
+   显隐实际由 opacity/visibility hover 机制承担，摘掉会 hover 布局跳动（同 OPQuery 批） */
 .copy-icon {
   font-size: 14px;
   color: var(--it-text-secondary);

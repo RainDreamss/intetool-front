@@ -776,24 +776,27 @@ onMounted(() => {
   margin-top: 10px;
 }
 
-/* 复制按钮样式 */
+/* 复制按钮样式（column-header 为自有类，无竞争对手） */
 .column-header {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  cursor: pointer !important;
-  white-space: nowrap !important;
-  flex: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
 }
 
+/* display 的 !important 是正当例外：表头复制图标挂着 v-show（写行内 display:none），
+   显隐实际由 opacity/visibility hover 机制承担，摘掉会 hover 布局跳动（同 OPQuery 批）。
+   vertical-align/margin 无行内对手，已正常摘除 */
 .copy-icon {
   font-size: 14px;
   color: var(--it-text-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
   display: inline-block !important;
-  vertical-align: middle !important;
-  margin: 0 !important;
+  vertical-align: middle;
+  margin: 0;
 }
 
 .column-header .copy-icon {
@@ -840,35 +843,37 @@ onMounted(() => {
   margin-top: 0;
 }
 
+/* 无边框明细表：:deep 编译后带 [data-v] 前缀，特异性稳压 element-plus 的
+   .el-table--border .el-table__cell (0,2,0)，无需 !important（同 OPQuery 批） */
 :deep(.detail-table.no-border-table) {
-  border: none !important;
+  border: none;
 }
 
 :deep(.detail-table.no-border-table .el-table__inner-wrapper::before),
 :deep(.detail-table.no-border-table .el-table__inner-wrapper::after) {
-  display: none !important;
+  display: none;
 }
 
 :deep(.detail-table.no-border-table .el-table__border-left-patch),
 :deep(.detail-table.no-border-table .el-table__border-right-patch) {
-  display: none !important;
+  display: none;
 }
 
 :deep(.detail-table.no-border-table.el-table--border .el-table__body-wrapper .el-table__cell) {
-  border-right: none !important;
-  border-bottom: none !important;
+  border-right: none;
+  border-bottom: none;
 }
 
 :deep(.detail-table.no-border-table.el-table--border .el-table__header-wrapper .el-table__cell) {
-  border-right: none !important;
-  border-bottom: none !important;
+  border-right: none;
+  border-bottom: none;
 }
 
 :deep(.detail-table.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell) {
-  border-right: 1px solid var(--it-border-lighter) !important;
+  border-right: 1px solid var(--it-border-lighter);
 }
 
 :deep(.detail-table.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell:last-child) {
-  border-right: none !important;
+  border-right: none;
 }
 </style>
