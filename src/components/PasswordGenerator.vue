@@ -615,13 +615,14 @@ generatePassword()
 }
 
 @media (max-width: 480px) {
-  /* 按钮在小屏幕上的调整 */
+  /* 按钮在小屏幕上的调整。margin-right 的 !important 是正当例外：
+     「生成密码」按钮模板上挂着行内 style="margin-right:10px"，行内样式只能 !important 压 */
   .el-form-item .el-button {
     width: 100%;
     margin-bottom: 8px;
     margin-right: 0 !important;
   }
-  
+
   /* 密码选项行在小屏幕上的调整 */
   .password-options-row {
     margin-top: 0;
@@ -650,9 +651,11 @@ generatePassword()
     gap: 15px;
   }
   
+  /* (0,3,0) 稳压 EP .el-form--inline .el-form-item (0,2,0)；margin-bottom 与
+     自家基线 .card-content .el-form-item 同分、靠源码顺序在后取胜，无需 !important */
   .password-options-row .el-form-item {
-    margin-right: 0 !important;
-    margin-bottom: 15px !important;
+    margin-right: 0;
+    margin-bottom: 15px;
   }
   
   /* 当前使用字符在中等屏幕的样式 */
@@ -696,14 +699,17 @@ generatePassword()
   }
   
   .password-options-row .el-form-item {
-    margin-right: 0 !important;
+    margin-right: 0;
     width: 100%;
   }
-  
+
+  /* 两处 width 的 !important 是正当例外：slider/自定义字符输入框模板上挂着
+     行内 style="width:250px"，行内样式只能 !important 压（el-input-number 的
+     行内 120px 不受影响：其内部 .el-input 无 data-v，本 scoped 规则本就不匹配它） */
   .password-options-row .el-slider {
     width: 100% !important;
   }
-  
+
   .password-options-row .el-input {
     width: 100% !important;
   }

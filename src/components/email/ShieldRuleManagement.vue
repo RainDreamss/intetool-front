@@ -716,6 +716,9 @@ const handleLoginSuccess = () => {
   position: relative;
 }
 
+/* 四条 !important 均为正当例外：textarea 挂了 :autosize，EP 的 resizeTextarea
+   会往 .el-textarea__inner 写行内 height/minHeight（input2.mjs），行内样式只能
+   !important 压；折叠 32px/展开 auto 的交互依赖于此，摘掉即坏 */
 .expand-input :deep(.el-textarea__inner) {
   transition: all 0.3s ease;
   resize: none;
