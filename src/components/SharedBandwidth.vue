@@ -1554,21 +1554,22 @@ const exportToExcel = () => {
         letter-spacing: 0.3px;
       }
       
-      /* 输入框和选择器样式优化 - 减小尺寸 */
+      /* 输入框和选择器样式优化 - 减小尺寸。
+         嵌套编译后特异性 (0,3,0)+ 稳压 EP 的 .el-input__wrapper (0,1,0)，无需 !important */
       :deep(.el-select),
       :deep(.el-input),
       :deep(.el-date-picker) {
         width: 100%;
         font-size: 12px;
       }
-      
+
       :deep(.el-input__wrapper),
       :deep(.el-select__wrapper) {
         border-radius: 4px;
         border: 1px solid var(--it-border-base);
         transition: all 0.3s ease;
         background-color: var(--it-bg-card);
-        height: 32px !important;
+        height: 32px;
       }
       
       :deep(.el-input__inner),
@@ -1697,8 +1698,9 @@ const exportToExcel = () => {
           gap: 8px;
         }
 
+        /* 嵌套编译后 (0,4,0)+ 稳压 EP 的 .el-button+.el-button (0,2,0)，无需 !important */
         .view-toggle-section .el-button {
-          margin-left: 0 !important;
+          margin-left: 0;
           width: 100%;
         }
       }
@@ -2140,41 +2142,45 @@ const exportToExcel = () => {
   }
 }
 
-/* 表格表头保留边框，表体无边框，外层显示边框 */
+/* 表格表头保留边框，表体无边框，外层显示边框。
+   :deep 编译后带 [data-v] 前缀，特异性稳压 EP 的 .el-table--border 族，无需 !important（同 OPQuery 批） */
 :deep(.no-border-table) {
-  border: none !important;
+  border: none;
 }
 
 :deep(.no-border-table .el-table__inner-wrapper::before),
 :deep(.no-border-table .el-table__inner-wrapper::after) {
-  display: none !important;
+  display: none;
 }
 
 :deep(.no-border-table .el-table__border-left-patch),
 :deep(.no-border-table .el-table__border-right-patch) {
-  display: none !important;
+  display: none;
 }
 
 :deep(.no-border-table.el-table--border .el-table__body-wrapper .el-table__cell) {
-  border-right: none !important;
-  border-bottom: none !important;
+  border-right: none;
+  border-bottom: none;
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper .el-table__cell) {
-  border-right: none !important;
-  border-bottom: none !important;
+  border-right: none;
+  border-bottom: none;
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell) {
-  border-right: 2px solid var(--it-border-lighter) !important;
+  border-right: 2px solid var(--it-border-lighter);
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell:last-child) {
-  border-right: none !important;
+  border-right: none;
 }
 </style>
 
-<!-- 全局样式：带宽包下拉弹层 teleport 到 body，需用非 scoped 样式控制宽度 -->
+<!-- 全局样式：带宽包下拉弹层 teleport 到 body，scoped 规则够不着，需非 scoped 控制宽度。
+     两处 !important 为正当例外：弹层宽度会与 element-plus 对 popper 的行内/同分全局规则
+     竞争（.package-select-popper 与 .el-select__popper 同为 0,1,0，全局块无 data-v 加持，
+     只能靠 !important 与注入顺序之外再加一道保险） -->
 <style>
 .package-select-popper {
   min-width: 560px !important;
