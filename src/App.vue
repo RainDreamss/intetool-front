@@ -1,7 +1,9 @@
 <template>
   <el-container class="layout-container">
     <!-- 左侧侧边栏 -->
-    <el-aside :width="isCollapsed ? '64px' : '220px'" class="sidebar" :class="{ 'is-collapsed': isCollapsed }">
+    <!-- 折叠宽 65px = 64px 内容 + 1px 右边框：el-aside 是 border-box，写 64 会让内容盒只剩 63，
+         而 element-plus 折叠菜单恒 64 宽，多出的 1px 把 el-aside 的 overflow:auto 撑出横向滚动条 -->
+    <el-aside :width="isCollapsed ? '65px' : '220px'" class="sidebar" :class="{ 'is-collapsed': isCollapsed }">
       <!-- Logo区域：折叠按钮常驻此行（展开靠右、折叠后居中），底部只留用户区 -->
       <div class="sidebar-header">
         <img v-show="!isCollapsed" class="logo-icon" src="@/assets/logo.png" alt="InteTool" />
@@ -485,7 +487,7 @@ body,
 }
 
 /* ============================================
-   折叠态（64px）菜单图标 —— 绝对居中方案
+   折叠态（65px 外宽 = 64px 内容盒）菜单图标 —— 绝对居中方案
    解决 el-sub-menu 与 el-menu-item 因内部结构不同导致的偏移
    ============================================ */
 
