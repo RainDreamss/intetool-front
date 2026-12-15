@@ -27,7 +27,7 @@
           </el-option>
         </el-select>
         <span v-if="account && !canOperateProvider" class="account-hint">
-          仅阿里云支持刷新 / 同步 / 扫描，其他厂商即将支持（查询不受影响）
+          仅阿里云 / 火山云 / 腾讯云支持刷新 / 同步 / 扫描，其他厂商即将支持（查询不受影响）
         </span>
         <span v-else-if="!accountsLoading && !accounts.length" class="account-hint">
           暂无云账号；管理员可经右上角头像下拉「云账号管理」添加
@@ -124,9 +124,11 @@ const userStore = useUserStore()
 const route = useRoute()
 const isAdmin = computed(() => userStore.isAdmin)
 
-// 后端当前仅支持阿里云的同步与扫描（交付节奏见后端 docs/cloud_resource_api.md 头部说明；
-// 未支持的厂商发起写操作返回 400）。后续逐云交付时同步扩充，约定同 SharedBandwidth 的 SUPPORTED_PROVIDERS。
-const SUPPORTED_PROVIDERS = ['aliyun']
+// 资源清单与告警规则同步的支持矩阵，与后端 cid_data_service.RESOURCE/ALARM_SYNC_SUPPORTED_PROVIDERS
+// 保持一致：阿里云 / 火山 / 腾讯已交付（后端 Phase 5，c314038 + 03e1b67）；华为顺延下期，
+// 未支持的厂商发起写操作返回 400。扫描为库内计算无厂商 gate，随本数组放开。
+// 注意：SharedBandwidth.vue 的同名 SUPPORTED_PROVIDERS 是带宽排行自己的矩阵，两者不联动。
+const SUPPORTED_PROVIDERS = ['aliyun', 'volcengine', 'tencentcloud']
 const PROVIDER_LABELS = {
   aliyun: '阿里云',
   huaweicloud: '华为云',
