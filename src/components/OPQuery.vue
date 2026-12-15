@@ -1780,12 +1780,11 @@ const runDnsCheck = async () => {
   transition: margin-bottom 0.2s ease;
 }
 
+/* 折叠态 body 归零走 el-card 官方变量（.el-card__body { padding: var(--el-card-padding) }）；
+   卡头 padding 由 theme.css 写死，不受此变量影响 */
 .search-card.search-card-collapsed {
   margin-bottom: 8px;
-}
-
-.search-card.search-card-collapsed :deep(.el-card__body) {
-  padding: 0 !important;
+  --el-card-padding: 0px;
 }
 
 /* 查询条件卡片折叠头部 */
@@ -1898,9 +1897,12 @@ const runDnsCheck = async () => {
   flex: 1;
 }
 
-.input-textarea-fill :deep(.el-textarea),
+/* .input-textarea-fill 就是 .el-textarea 根元素本身（原选择器列表里的
+   :deep(.el-textarea) 无后代可匹配，已删）。height 靠 (0,3,0) 特异性取胜；
+   min-height 的 !important 是正当例外：EP 对 textarea 一律写行内 minHeight
+   （input2.mjs resizeTextarea，非 autosize 也写），行内样式只能 !important 压 */
 .input-textarea-fill :deep(.el-textarea__inner) {
-  height: 100% !important;
+  height: 100%;
   min-height: 120px !important;
 }
 
@@ -1957,43 +1959,32 @@ const runDnsCheck = async () => {
   margin: 0;
 }
 
-/* 确保排序图标和标题在同一行 */
-.el-table__header-wrapper .el-table__header th {
-  white-space: nowrap !important;
-}
-
-.el-table__header-wrapper .el-table__header th .cell {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  white-space: nowrap !important;
-  width: auto !important;
-  min-width: 0 !important;
-  max-width: none !important;
-}
-
-.el-table__header-wrapper .el-table__header th .cell > * {
-  display: inline-block !important;
-  vertical-align: middle !important;
-}
-
+/* 表头对齐说明：曾经在这里直接写 .el-table th / th .cell / .el-table__sort-icon 共 19 处
+   !important——scoped 样式编译后 data-v 加在末段选择器上，而 th/.cell/排序图标是
+   element-plus 内部 DOM，永远不带本组件的 data-v，这些规则从未生效过（且 EP2 根本没有
+   .el-table__sort-icon 类），已全部删除。表头单行对齐实际由 slot 内自有类 .column-header
+   承担；需要压 EP 内部样式时必须用 :deep() */
 .column-header {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  cursor: pointer !important;
-  white-space: nowrap !important;
-  flex: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
 }
 
+/* display 的 !important 是正当例外：模板上复制图标挂着 v-show（写行内 display:none），
+   而显隐实际由下方 opacity/visibility 的 hover 机制承担；!important 压住 v-show，
+   让图标不悬停时也占位，避免 hover 布局跳动。摘掉它 v-show 会复活、行为改变。
+   vertical-align/margin 无行内对手，已正常摘除 */
 .copy-icon {
   font-size: 14px;
   color: var(--it-text-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
   display: inline-block !important;
-  vertical-align: middle !important;
-  margin: 0 !important;
+  vertical-align: middle;
+  margin: 0;
 }
 
 /* 列头复制按钮 - 悬停显示 */
@@ -2041,23 +2032,6 @@ const runDnsCheck = async () => {
   transform: scale(1.2);
 }
 
-/* 强制排序图标在同一行 */
-.el-table__sort-icon {
-  display: inline-block !important;
-  vertical-align: middle !important;
-  margin-left: 4px !important;
-  margin-top: 0 !important;
-  height: 16px !important;
-  line-height: 16px !important;
-  padding: 0 !important;
-  box-sizing: border-box !important;
-}
-
-/* 确保整个表头单元格不换行 */
-.el-table th {
-  white-space: nowrap !important;
-}
-
 .tooltip-content {
   padding: 4px 0;
 }
@@ -2088,36 +2062,39 @@ const runDnsCheck = async () => {
   color: var(--it-color-primary);
 }
 
+/* 无边框表格：:deep 编译后带 [data-v] 前缀，特异性 (0,5,0) 起步，
+   稳压 element-plus 的 .el-table--border .el-table__cell (0,2,0)，无需 !important。
+   唯一同分对手是根元素 border（对 .el-table--border 0,2,0），靠组件样式后注入取胜 */
 :deep(.no-border-table) {
-  border: none !important;
+  border: none;
 }
 
 :deep(.no-border-table .el-table__inner-wrapper::before),
 :deep(.no-border-table .el-table__inner-wrapper::after) {
-  display: none !important;
+  display: none;
 }
 
 :deep(.no-border-table .el-table__border-left-patch),
 :deep(.no-border-table .el-table__border-right-patch) {
-  display: none !important;
+  display: none;
 }
 
 :deep(.no-border-table.el-table--border .el-table__body-wrapper .el-table__cell) {
-  border-right: none !important;
-  border-bottom: none !important;
+  border-right: none;
+  border-bottom: none;
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper .el-table__cell) {
-  border-right: none !important;
-  border-bottom: none !important;
+  border-right: none;
+  border-bottom: none;
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell) {
-  border-right: 1px solid var(--it-border-lighter) !important;
+  border-right: 1px solid var(--it-border-lighter);
 }
 
 :deep(.no-border-table.el-table--border .el-table__header-wrapper:hover .el-table__cell:last-child) {
-  border-right: none !important;
+  border-right: none;
 }
 
 /* 分页区域 */
