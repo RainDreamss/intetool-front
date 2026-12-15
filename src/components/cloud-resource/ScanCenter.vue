@@ -105,6 +105,10 @@
               class="ff-keyword"
             />
           </div>
+          <div v-if="filteredExcluded.length" class="form-hint hint-excluded">
+            扫描例外 {{ filteredExcluded.length }} 台（来自资产清单「扫描排除」列，语义=除这些外全扫）
+            <el-button link type="primary" @click="clearExcluded">清空</el-button>
+          </div>
           <div class="form-hint">万级资源建议用条件筛选代替跨页勾选；条件会随扫描任务存档</div>
         </el-form-item>
 
@@ -579,12 +583,19 @@ const filteredForm = reactive({ resource_types: [], regions: [], keyword: '' })
 // 消费资产清单带入的筛选草稿：切到 filtered 模式并填表。
 // immediate 必须开——scan 是 lazy pane，草稿往往在本组件挂载前就已就位。
 // 扫描候选恒为活跃资产（dao 硬条件），清单 status 筛选无对应 scope 条件，丢弃时提示
+// filtered 模式的扫描例外（资产清单「扫描排除」列勾的 id），提交走 excluded_resource_ids
+const filteredExcluded = ref([])
+const clearExcluded = () => {
+  filteredExcluded.value = []
+}
+
 watch(() => props.scopeDraft, (draft) => {
   if (!draft) return
   scopeMode.value = 'filtered'
   filteredForm.resource_types = [...(draft.resource_types || [])]
   filteredForm.regions = [...(draft.regions || [])]
   filteredForm.keyword = draft.keyword || ''
+  filteredExcluded.value = [...(draft.excluded || [])]
   if (draft.droppedStatus) ElMessage.warning('扫描范围恒为活跃资产，清单当前的状态筛选不带入')
   emit('draft-consumed')
 }, { immediate: true })
@@ -613,6 +624,9 @@ const submitDisabledReason = computed(() => {
   if (scopeMode.value === 'selected' && !props.selectedResourceIds.length) {
     return '请先在「资产清单」Tab 勾选资源'
   }
+  if (scopeMode.value === 'filtered' && filteredExcluded.value.length > SELECTED_LIMIT) {
+    return `扫描例外 ${filteredExcluded.value.length} 个，超出 1000 上限，请到资产清单清空部分排除`
+  }
   if (scopeMode.value === 'selected' && props.selectedResourceIds.length > SELECTED_LIMIT) {
     return `勾选数超出 ${SELECTED_LIMIT} 上限，请改用条件筛选`
   }
@@ -627,6 +641,8 @@ const buildScope = () => {
     if (filteredForm.resource_types.length) scope.resource_types = [...filteredForm.resource_types]
     if (filteredForm.regions.length) scope.regions = [...filteredForm.regions]
     if (filteredForm.keyword.trim()) scope.keyword = filteredForm.keyword.trim()
+    // 例外清单（后端 720634a 起 filtered 真实扣减）；空数组按后端口径等价未提供，不传
+    if (filteredExcluded.value.length) scope.excluded_resource_ids = [...filteredExcluded.value]
     return scope
   }
   if (scopeMode.value === 'selected') {
@@ -1109,6 +1125,11 @@ onUnmounted(() => poller.stop())
 
 .hint-error {
   color: var(--it-color-danger);
+}
+
+/* 扫描例外提示：警示色，与「条件会随任务存档」的普通说明区分 */
+.hint-excluded {
+  color: var(--it-color-warning);
 }
 
 .filtered-form {

@@ -135,6 +135,10 @@
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
       <el-button type="success" plain @click="handleScanWithFilters">按当前筛选扫描</el-button>
+      <span v-if="excludedIds.size" class="excluded-hint">
+        扫描排除 {{ excludedIds.size }} 台
+        <el-button link type="primary" @click="excludedIds.clear()">清空</el-button>
+      </span>
     </div>
 
     <el-table
@@ -147,6 +151,16 @@
     >
       <!-- reserve-selection + row-key：翻页保留勾选（扫描「按勾选资源」跨页攒 id） -->
       <el-table-column type="selection" width="46" reserve-selection />
+      <!-- 扫描例外列：与左侧「勾选=扫描这些」语义相反，勾这里是「全选筛选结果时排除这几台」。
+           集合自持（不随翻页丢），提交走 scope.excluded_resource_ids（后端 720634a 起 filtered 生效） -->
+      <el-table-column label="扫描排除" width="90" align="center">
+        <template #default="{ row }">
+          <el-checkbox
+            :model-value="excludedIds.has(row.resource_id)"
+            @change="toggleExcluded(row)"
+          />
+        </template>
+      </el-table-column>
       <el-table-column prop="resource_id" label="资源 ID" min-width="190" show-overflow-tooltip />
       <el-table-column label="资源名称" min-width="150" show-overflow-tooltip>
         <template #default="{ row }">{{ row.resource_name || '-' }}</template>
@@ -475,8 +489,18 @@ const handleScanWithFilters = () => {
     resource_types: [...filters.resource_types],
     regions: [...filters.regions],
     keyword: filters.keyword.trim(),
-    droppedStatus: filters.status !== 'active'
+    droppedStatus: filters.status !== 'active',
+    excluded: [...excludedIds.value]
   })
+}
+
+// 扫描例外集合：「按当前筛选扫描」时进 scope.excluded_resource_ids（语义=除这几台外全要）。
+// 自持 Set 不随翻页丢失；例外中落在筛选集合外的 id 后端视为无害（720634a 口径）
+const excludedIds = ref(new Set())
+const toggleExcluded = (row) => {
+  const s = excludedIds.value
+  if (s.has(row.resource_id)) s.delete(row.resource_id)
+  else s.add(row.resource_id)
 }
 
 const handleSizeChange = () => {
@@ -621,6 +645,8 @@ watch(() => props.account, (val, old) => {
   filters.regions = []
   filters.keyword = ''
   filters.status = 'active'
+  // 例外 id 归属旧账号，与勾选一同清空
+  excludedIds.value.clear()
   // 清勾选会触发 selection-change，父组件的共享勾选随之清空
   tableRef.value?.clearSelection()
   loadAll()
@@ -660,6 +686,15 @@ onUnmounted(() => poller.stop())
 .phase-text {
   font-size: var(--it-font-caption);
   color: var(--it-text-secondary);
+}
+
+/* 扫描例外计数：跟在筛选栏按钮后，提示当前有多少台被标记为排除 */
+.excluded-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--it-space-xs);
+  font-size: var(--it-font-caption);
+  color: var(--it-color-warning);
 }
 
 .latest-sync {
