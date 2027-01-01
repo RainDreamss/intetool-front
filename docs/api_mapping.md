@@ -78,6 +78,8 @@
 
 后端 cloud_monitor 只支持阿里云 / 华为云 / 火山引擎，SharedBandwidth.vue 的账号下拉按 `SUPPORTED_PROVIDERS` 过滤；云账号管理页仍可管理腾讯云账号，那是另一条链路。本模块能力全部由 SharedBandwidth.vue 承载。
 
+`keyword` / `match_type` 为后端预留字段（schema 声明但不消费，见后端 `cloud_monitor_api.md` §4），**过滤由前端本地完成，属设计而非缺陷**：后端无缓存，加条件即重查云 API，成本高。SharedBandwidth.vue 的 `applyFilter` 对已返回结果按 `eip_name` / `target_instance_name` 做大小写不敏感匹配（contain / prefix / not_contain，下拉另有 nomatch 重置），表格 / 图表 / 导出同源跟随过滤后数据，不触发重查。后端请求体不发送这两个字段。
+
 ## 五、groupApi.js → 后端 oper_group 模块
 
 后端文档：`oper_group_api.md`

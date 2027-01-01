@@ -1041,10 +1041,9 @@ const query = async () => {
       data.region_id = region_id.value
     }
     
-    // 如果有关键词且需要匹配，则添加到参数中
-    // if (matchFlag.value && keyword.value) {
-    //   params.keyword = keyword.value
-    // }
+    // keyword/match_type 不发送后端：后端无缓存，加条件即重查云 API，成本高。
+    // 过滤由前端本地完成（applyFilter 对已返回结果按 eip_name/实例名匹配，
+    // 表格/图表/导出同源跟随），后端两字段为预留位（见后端 cloud_monitor_api.md §4）。
     
     console.log('开始查询共享带宽IP排名...', data)
     
@@ -1131,8 +1130,6 @@ const handleKeywordInput = (value) => {
 // 应用前端筛选
 const applyFilter = () => {
   // 如果筛选方式为不筛选或关键词为空，使用原始数据
-  console.log('match_type.value:', match_type.value)
-  console.log('keyword.value:', keyword.value)
   if (match_type.value === 'nomatch' || !keyword.value.trim()) {
     tableData.value = renumberData([...originalTableData.value])
     return
@@ -1144,8 +1141,7 @@ const applyFilter = () => {
   // 根据筛选类型进行过滤
   switch (match_type.value) {
     case 'contain':
-      // 包含匹配 - 匹配IP地址或实例名
-      console.log('originalTableData:', originalTableData.value)
+      // 包含匹配 - 匹配 EIP 名或实例名
       filteredData = originalTableData.value.filter(item => {
         const name = (item.eip_name || '').toLowerCase()
         const instanceName = (item.target_instance_name || '').toLowerCase()
@@ -1155,9 +1151,7 @@ const applyFilter = () => {
     
     case 'prefix':
       // 前缀匹配
-      console.log('filterKeyword:', filterKeyword)
       filteredData = originalTableData.value.filter(item => {
-        console.log('item:', item)
         const name = (item.eip_name || '').toLowerCase()
         const instanceName = (item.target_instance_name || '').toLowerCase()
         return name.startsWith(filterKeyword) || instanceName.startsWith(filterKeyword)
@@ -1196,7 +1190,6 @@ const applyFilter = () => {
   }
   
   // 更新表格数据（重算序号）
-  console.log('filteredData:', filteredData)
   tableData.value = renumberData(filteredData)
   
   // 显示筛选结果提示
