@@ -87,26 +87,26 @@
       @open="initForm"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
-        <el-form-item label="显示名" prop="name">
+        <el-form-item label="显示名" prop="name" :error="fieldErrors.name">
           <el-input v-model="form.name" maxlength="64" placeholder="如：默认发信账号" />
         </el-form-item>
-        <el-form-item label="SMTP 服务器" prop="host">
+        <el-form-item label="SMTP 服务器" prop="host" :error="fieldErrors.host">
           <el-input v-model="form.host" maxlength="256" placeholder="如：smtp.example.com" />
         </el-form-item>
-        <el-form-item label="端口" prop="port">
+        <el-form-item label="端口" prop="port" :error="fieldErrors.port">
           <el-input-number v-model="form.port" :min="1" :max="65535" :step="1" step-strictly controls-position="right" />
         </el-form-item>
-        <el-form-item label="加密方式" prop="security_mode">
+        <el-form-item label="加密方式" prop="security_mode" :error="fieldErrors.security_mode">
           <el-radio-group v-model="form.security_mode">
             <el-radio value="ssl">SSL（常用 465）</el-radio>
             <el-radio value="starttls">STARTTLS（常用 587）</el-radio>
             <el-radio value="none">不加密（仅内网）</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="发件地址" prop="username">
+        <el-form-item label="发件地址" prop="username" :error="fieldErrors.username">
           <el-input v-model="form.username" maxlength="256" placeholder="SMTP 登录用户名，即发件 From 地址（QQ 等邮箱要求两者一致）" />
         </el-form-item>
-        <el-form-item label="密码/授权码" prop="password">
+        <el-form-item label="密码/授权码" prop="password" :error="fieldErrors.password">
           <el-input
             v-model="form.password"
             type="password"
@@ -116,7 +116,7 @@
             :placeholder="isEdit ? '留空则保持不变' : 'SMTP 密码或授权码（如 QQ 邮箱授权码）'"
           />
         </el-form-item>
-        <el-form-item label="发件显示名" prop="from_name">
+        <el-form-item label="发件显示名" prop="from_name" :error="fieldErrors.from_name">
           <el-input v-model="form.from_name" maxlength="128" placeholder="可选；编辑时清空 = 移除显示名（From 退回纯发件地址）" />
         </el-form-item>
         <el-form-item label="启用">
@@ -139,13 +139,13 @@
       @open="initTestForm"
     >
       <el-form ref="testFormRef" :model="testForm" :rules="testRules" label-width="70px">
-        <el-form-item label="收件人" prop="to">
+        <el-form-item label="收件人" prop="to" :error="testFieldErrors.to">
           <el-input v-model="testForm.to" maxlength="256" placeholder="收件邮箱地址" />
         </el-form-item>
-        <el-form-item label="主题">
+        <el-form-item label="主题" :error="testFieldErrors.subject">
           <el-input v-model="testForm.subject" maxlength="200" placeholder="缺省：[InteTool] SMTP 测试邮件" />
         </el-form-item>
-        <el-form-item label="正文">
+        <el-form-item label="正文" :error="testFieldErrors.content">
           <el-input
             v-model="testForm.content"
             type="textarea"
@@ -169,6 +169,11 @@ import { ref, reactive, onMounted } from 'vue'
 import { Plus, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import smtpApi from '../services/smtpApi'
+import { useFieldErrors } from '../utils/formErrors'
+
+// Phase 3：两个表单各持一份字段错误映射（发信配置 / 测试发信）
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
+const { fieldErrors: testFieldErrors, applyApiError: applyTestError, clearFieldErrors: clearTestErrors } = useFieldErrors()
 
 // SMTP 发信配置管理（后端 0d334c1，docs/smtp_api.md）：仅 admin。
 // 密码/授权码只写入不回显：编辑表单密码留空 = 不修改（空串后端忽略）；
@@ -263,6 +268,7 @@ const openEditDialog = (row) => {
 
 // @open 时初始化：编辑预填行数据（密码永不回显，恒为空 = 不修改）
 const initForm = () => {
+  clearFieldErrors()
   formRef.value?.clearValidate()
   if (isEdit.value && editRow.value) {
     Object.assign(form, {
@@ -332,6 +338,7 @@ const handleSave = async () => {
     fetchSettings()
   } catch (error) {
     // 提示已由拦截器弹出（400 校验/业务错透传中文 message）；保持弹窗供修改重试
+    applyApiError(error)
     console.error('保存 SMTP 发信配置失败:', error)
   } finally {
     submitLoading.value = false
@@ -388,6 +395,7 @@ const openTestDialog = (row) => {
 }
 
 const initTestForm = () => {
+  clearTestErrors()
   testFormRef.value?.clearValidate()
   Object.assign(testForm, { to: '', subject: '', content: '' })
 }
@@ -410,6 +418,7 @@ const handleTest = async () => {
     testVisible.value = false
   } catch (error) {
     // 失败 400 的中文原因（认证失败/被拒/超时/无法连接）已由拦截器 toast；保持弹窗供修改重试
+    applyTestError(error)
     console.error('测试发信失败:', error)
   } finally {
     testLoading.value = false

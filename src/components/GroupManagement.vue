@@ -93,13 +93,13 @@
         :rules="formRules"
         label-width="100px"
       >
-        <el-form-item label="分组ID" prop="gid" v-if="dialogMode === 'add'">
+        <el-form-item label="分组ID" prop="gid" v-if="dialogMode === 'add'" :error="fieldErrors.gid">
           <el-input v-model="groupForm.gid" placeholder="请输入分组ID" />
         </el-form-item>
-        <el-form-item label="分组名" prop="op_group">
+        <el-form-item label="分组名" prop="op_group" :error="fieldErrors.op_group">
           <el-input v-model="groupForm.op_group" placeholder="请输入分组名" />
         </el-form-item>
-        <el-form-item label="分组运维" prop="owner">
+        <el-form-item label="分组运维" prop="owner" :error="fieldErrors.owner">
           <el-input v-model="groupForm.owner" placeholder="请输入运维人员" />
         </el-form-item>
       </el-form>
@@ -123,6 +123,10 @@ import { Search, Download, ArrowDown, Document, FolderOpened } from '@element-pl
 import * as XLSX from 'xlsx'
 import { saveAs } from 'file-saver'
 import groupApi from '../services/groupApi'
+import { useFieldErrors } from '../utils/formErrors'
+
+// Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
 
 
 
@@ -241,6 +245,7 @@ const showAddDialog = () => {
 
 const handleEdit = (row) => {
   dialogMode.value = 'edit'
+  clearFieldErrors()
   groupForm.gid = row.gid
   groupForm.op_group = row.op_group
   groupForm.owner = row.owner
@@ -298,6 +303,8 @@ const handleSubmit = async () => {
       fetchGroups()
     }
   } catch (error) {
+    // validate 与接口共用 try：仅 ApiError 才提取字段错误，避免前端校验失败时误清标红
+    if (error?.name === 'ApiError') applyApiError(error)
     console.error('提交失败:', error)
   } finally {
     submitting.value = false
@@ -305,6 +312,7 @@ const handleSubmit = async () => {
 }
 
 const resetForm = () => {
+  clearFieldErrors()
   // console.log('groupForm1', groupForm)
   groupForm.op_group = ''
   groupForm.owner = ''

@@ -15,7 +15,7 @@
     </el-alert>
 
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-      <el-form-item label="云账号" prop="account_en_name">
+      <el-form-item label="云账号" prop="account_en_name" :error="fieldErrors.account_en_name">
         <el-select
           v-if="editableResource"
           v-model="form.account_en_name"
@@ -27,7 +27,7 @@
         </el-select>
         <el-input v-else :model-value="accountDisplay" disabled />
       </el-form-item>
-      <el-form-item label="资源 ID" prop="resource_id">
+      <el-form-item label="资源 ID" prop="resource_id" :error="fieldErrors.resource_id">
         <el-input
           v-if="editableResource"
           v-model="form.resource_id"
@@ -41,7 +41,7 @@
           disabled
         />
       </el-form-item>
-      <el-form-item label="豁免理由" prop="reason">
+      <el-form-item label="豁免理由" prop="reason" :error="fieldErrors.reason">
         <el-input
           v-model="form.reason"
           type="textarea"
@@ -55,7 +55,7 @@
         <el-switch v-model="form.permanent" />
         <span v-if="form.permanent" class="permanent-hint">不设到期时间，仅可手动解除或随资源释放失效</span>
       </el-form-item>
-      <el-form-item v-if="!form.permanent" label="到期时间" prop="expires_at">
+      <el-form-item v-if="!form.permanent" label="到期时间" prop="expires_at" :error="fieldErrors.expires_at">
         <el-date-picker
           v-model="form.expires_at"
           type="datetime"
@@ -77,6 +77,10 @@
 import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import alarmScanApi from '@/services/alarmScanApi'
+import { useFieldErrors } from '@/utils/formErrors'
+
+// Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
 
 // 扫描屏蔽对话框（ScanCenter 行内操作与 ScanShields 管理页共用）
 // create 模式走 POST（upsert：同键已有记录自动复活，无需先查旧行）；
@@ -111,6 +115,7 @@ const form = reactive({
 })
 
 const initForm = () => {
+  clearFieldErrors()
   formRef.value?.clearValidate()
   const src = props.mode === 'edit' ? (props.shieldRow || {}) : (props.prefill || {})
   Object.assign(form, {
@@ -171,6 +176,7 @@ const handleSubmit = async () => {
     emit('update:modelValue', false)
   } catch (error) {
     // 400（资源不存在/已释放、到期时间须晚于当前等）与 404 的 message 由拦截器统一 toast
+    applyApiError(error)
     console.error('提交扫描屏蔽失败:', error)
   } finally {
     submitting.value = false

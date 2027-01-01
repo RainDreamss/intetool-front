@@ -156,7 +156,7 @@
         :rules="userRules"
         label-width="100px"
       >
-        <el-form-item label="用户名" prop="username">
+        <el-form-item label="用户名" prop="username" :error="fieldErrors.username">
           <el-input
             v-model="userForm.username"
             :disabled="isEditMode"
@@ -164,21 +164,21 @@
           />
         </el-form-item>
         
-        <el-form-item label="昵称" prop="usernick">
+        <el-form-item label="昵称" prop="usernick" :error="fieldErrors.usernick">
           <el-input
             v-model="userForm.usernick"
             placeholder="请输入昵称"
           />
         </el-form-item>
         
-        <el-form-item label="邮箱" prop="email">
+        <el-form-item label="邮箱" prop="email" :error="fieldErrors.email">
           <el-input
             v-model="userForm.email"
             placeholder="请输入邮箱地址"
           />
         </el-form-item>
         
-        <el-form-item label="角色" prop="role">
+        <el-form-item label="角色" prop="role" :error="fieldErrors.role">
           <el-select v-model="userForm.role" placeholder="请选择角色" style="width: 100%;">
             <el-option label="普通用户" value="user" />
             <el-option label="操作员" value="oper" />
@@ -186,7 +186,7 @@
           </el-select>
         </el-form-item>
         
-        <el-form-item label="描述">
+        <el-form-item label="描述" :error="fieldErrors.descript">
           <el-input
             v-model="userForm.descript"
             type="textarea"
@@ -197,10 +197,11 @@
           />
         </el-form-item>
         
-        <el-form-item 
-          v-if="!isEditMode" 
-          label="密码" 
+        <el-form-item
+          v-if="!isEditMode"
+          label="密码"
           prop="password"
+          :error="fieldErrors.password"
         >
           <div style="display: flex; gap: 10px;">
             <el-input
@@ -344,6 +345,10 @@ import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, ArrowDown, DocumentCopy } from '@element-plus/icons-vue'
 import userApi from '../services/userApi'
+import { useFieldErrors } from '../utils/formErrors'
+
+// Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
 
 // 响应式数据
 const loading = ref(false)
@@ -550,6 +555,7 @@ const getRoleText = (role) => {
 const handleEditUser = (user) => {
   selectedUser.value = user
   isEditMode.value = true
+  clearFieldErrors()
   
   // 填充表单数据
   userForm.username = user.username
@@ -694,6 +700,7 @@ const handleSaveUser = async () => {
     loadUserList()
     
   } catch (error) {
+    applyApiError(error)
     console.error('保存用户失败:', error)
   } finally {
     dialogLoading.value = false
@@ -795,6 +802,7 @@ const handleCloseDialog = () => {
   showCreateDialog.value = false
   isEditMode.value = false
   selectedUser.value = null
+  clearFieldErrors()
   
   // 重置表单
   if (userFormRef.value) {

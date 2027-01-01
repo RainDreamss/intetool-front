@@ -279,22 +279,22 @@
     <el-dialog v-model="hostDialogVisible" :title="hostDialogMode === 'add' ? '添加远程主机' : '修改远程主机'" width="500px"
       :before-close="() => hostDialogVisible = false" center>
       <el-form ref="hostFormRef" :model="hostForm" :rules="hostFormRules" label-width="100px">
-        <el-form-item label="主机地址" prop="host">
+        <el-form-item label="主机地址" prop="host" :error="fieldErrors.host">
           <el-input v-model="hostForm.host" placeholder="请输入主机地址" />
         </el-form-item>
 
-        <el-form-item label="端口号" prop="port">
+        <el-form-item label="端口号" prop="port" :error="fieldErrors.port">
           <el-input-number v-model="hostForm.port" :min="1" :max="65535" placeholder="请输入端口号" style="width: 100%" />
         </el-form-item>
 
-        <el-form-item label="用户名" prop="username">
+        <el-form-item label="用户名" prop="username" :error="fieldErrors.username">
           <el-input v-model="hostForm.username" placeholder="请输入用户名" />
           <div class="field-hint">
             非 root 用户也可用：写操作（添加/删除 hosts 条目）会自动经 sudo 执行。密码认证用登录密码供 sudo；密钥认证要求目标机为该用户配置 NOPASSWD sudo，否则写操作会失败并在结果中给出原因
           </div>
         </el-form-item>
 
-        <el-form-item label="认证方式" prop="auth_type">
+        <el-form-item label="认证方式" prop="auth_type" :error="fieldErrors.auth_type">
           <el-select v-model="hostForm.auth_type" placeholder="请选择认证方式">
             <el-option label="密码" value="password" />
             <el-option label="密钥" value="key" />
@@ -302,7 +302,7 @@
         </el-form-item>
 
         <!-- 凭证区按认证方式二选一显隐；编辑态留空 = 不修改（凭证任何响应不回显，无法回填） -->
-        <el-form-item v-if="hostForm.auth_type === 'password'" label="密码" prop="password" :required="passwordRequired">
+        <el-form-item v-if="hostForm.auth_type === 'password'" label="密码" prop="password" :required="passwordRequired" :error="fieldErrors.password">
           <el-input
             v-model="hostForm.password"
             :placeholder="hostDialogMode === 'add' ? '请输入密码' : '留空表示不修改'"
@@ -311,7 +311,7 @@
           />
         </el-form-item>
 
-        <el-form-item v-if="hostForm.auth_type === 'key'" label="私钥" prop="private_key" :required="privateKeyRequired">
+        <el-form-item v-if="hostForm.auth_type === 'key'" label="私钥" prop="private_key" :required="privateKeyRequired" :error="fieldErrors.private_key">
           <el-input
             v-model="hostForm.private_key"
             type="textarea"
@@ -325,7 +325,7 @@
           </div>
         </el-form-item>
 
-        <el-form-item label="备注信息">
+        <el-form-item label="备注信息" :error="fieldErrors.remark">
           <el-input v-model="hostForm.remark" placeholder="请输入备注信息" type="textarea" :rows="3" />
         </el-form-item>
       </el-form>
@@ -363,6 +363,10 @@ import { DocumentCopy } from '@element-plus/icons-vue'
 
 import hostsApi from '../services/hostsApi'
 import * as XLSX from 'xlsx'
+import { useFieldErrors } from '../utils/formErrors'
+
+// Phase 3：远程主机 CRUD 表单字段级标红（查询/拨测类接口走业务错误，无结构化字段，仍由拦截器 toast）
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
 
 // 表单数据
 const hostaddr = ref('')
@@ -644,6 +648,7 @@ fetchRemoteHosts()
 // 显示主机管理对话框
 const showHostDialog = (mode, host = null) => {
   hostDialogMode.value = mode
+  clearFieldErrors()
 
   // 重置表单
   if (hostFormRef.value) {
@@ -706,6 +711,7 @@ const handleHostSubmit = async () => {
         hostDialogVisible.value = false
         await fetchRemoteHosts() // 重新获取主机列表
       } catch (error) {
+        applyApiError(error)
         console.error('操作失败:', error)
       } finally {
         loading.dialog = false

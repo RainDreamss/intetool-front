@@ -42,7 +42,7 @@
     <div class="panel-box">
       <div class="panel-box-title">发起扫描</div>
       <el-form label-width="100px" class="scan-form">
-        <el-form-item label="过滤配置">
+        <el-form-item label="过滤配置" :error="fieldErrors.profile_id">
           <el-select
             v-model="profileId"
             clearable
@@ -66,7 +66,7 @@
           <span class="form-hint">不选则按「本账号配置 → 本云默认 → 不过滤」自动匹配；其他账号的专用配置不可选</span>
         </el-form-item>
 
-        <el-form-item label="扫描范围">
+        <el-form-item label="扫描范围" :error="fieldErrors['scope.mode'] || fieldErrors.scope">
           <el-radio-group v-model="scopeMode">
             <el-radio value="all">全量扫描</el-radio>
             <el-radio value="filtered">按条件筛选</el-radio>
@@ -74,7 +74,7 @@
           </el-radio-group>
         </el-form-item>
 
-        <el-form-item v-if="scopeMode === 'filtered'" label="筛选条件">
+        <el-form-item v-if="scopeMode === 'filtered'" label="筛选条件" :error="fieldErrors['scope.resource_types'] || fieldErrors['scope.regions'] || fieldErrors['scope.keyword'] || fieldErrors['scope.excluded_resource_ids']">
           <div class="filtered-form">
             <el-select
               v-model="filteredForm.resource_types"
@@ -117,7 +117,7 @@
           <div class="form-hint">万级资源建议用条件筛选代替跨页勾选；条件会随扫描任务存档</div>
         </el-form-item>
 
-        <el-form-item v-if="scopeMode === 'selected'" label="勾选资源">
+        <el-form-item v-if="scopeMode === 'selected'" label="勾选资源" :error="fieldErrors['scope.resource_ids']">
           <span v-if="!selectedResourceIds.length" class="form-hint">
             尚未勾选资源，请到「资产清单」Tab 勾选（跨页保留）
           </span>
@@ -504,6 +504,11 @@ import alarmRuleApi from '../../services/alarmRuleApi'
 import cloudResourceApi from '../../services/cloudResourceApi'
 import { createTaskPoller } from '../../utils/taskPoll'
 import { fmtTime } from '../../utils/datetime'
+import { useFieldErrors } from '../../utils/formErrors'
+
+// Phase 3：发起扫描的 scope 矩阵校验（后端 720634a）字段级标红。
+// scope 为嵌套对象，后端字段名形如 scope.mode / scope.resource_ids；筛选条件多个子字段共用一个 form-item，取首个命中
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
 import { themeState } from '../../utils/theme'
 import { chartThemeColors } from '../../utils/chartTheme'
 import { useUserStore } from '../../stores/userStore'
@@ -681,6 +686,7 @@ const poller = createTaskPoller({
 const polling = computed(() => poller.polling.value)
 
 const handleCreateScan = async () => {
+  clearFieldErrors()
   try {
     const res = await alarmScanApi.createScan({
       account: props.account,
@@ -693,6 +699,7 @@ const handleCreateScan = async () => {
     poller.start(res.data)
   } catch (error) {
     // 提示已由拦截器弹出；400=前置未满足（message 含指引）、409=已有扫描在跑（接管轮询）
+    applyApiError(error)
     console.error('发起扫描失败:', error)
     if (error.httpStatus === 409) resumeRunningScan()
   }
@@ -1042,6 +1049,7 @@ watch(() => props.account, (val, old) => {
   fTotal.value = 0
   profileId.value = null
   scopeMode.value = 'all'
+  clearFieldErrors()
   filteredForm.resource_types = []
   filteredForm.regions = []
   filteredForm.keyword = ''

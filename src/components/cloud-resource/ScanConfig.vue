@@ -212,10 +212,10 @@
       :close-on-click-modal="false"
     >
       <el-form ref="profileFormRef" :model="profileForm" :rules="profileRules" label-width="150px">
-        <el-form-item label="名称" prop="name">
+        <el-form-item label="名称" prop="name" :error="profileErrors.name">
           <el-input v-model="profileForm.name" placeholder="如 prod-aliyun-default" />
         </el-form-item>
-        <el-form-item label="厂商" prop="provider">
+        <el-form-item label="厂商" prop="provider" :error="profileErrors.provider">
           <el-select
             v-model="profileForm.provider"
             placeholder="请选择厂商"
@@ -230,7 +230,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="适用账号">
+        <el-form-item label="适用账号" :error="profileErrors.account_en_name">
           <!-- 选中账号后厂商自动锁定为该账号厂商；编辑时账号不可改（后端 PUT 只更新 name/config/is_active） -->
           <el-select
             v-model="profileForm.account_en_name"
@@ -254,13 +254,13 @@
 
         <el-divider content-position="left">过滤配置（全部可选，默认即无过滤全量扫）</el-divider>
 
-        <el-form-item label="类型过滤模式">
+        <el-form-item label="类型过滤模式" :error="profileErrors['config.resource_type_mode']">
           <el-radio-group v-model="profileForm.config.resource_type_mode">
             <el-radio value="exclude">类型黑名单（新类型自动纳入扫描）</el-radio>
             <el-radio value="include">类型白名单</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item v-for="field in ARRAY_CONFIG_FIELDS" :key="field.key" :label="field.label">
+        <el-form-item v-for="field in ARRAY_CONFIG_FIELDS" :key="field.key" :label="field.label" :error="profileErrors['config.' + field.key]">
           <!-- 标签式输入：无预置选项，输入后回车创建 -->
           <el-select
             v-model="profileForm.config[field.key]"
@@ -278,7 +278,7 @@
           <el-switch v-model="profileForm.config.require_rule_enabled" />
           <div class="field-hint">开启后仅启用状态的规则算覆盖（默认关闭 = 与历史行为一致）</div>
         </el-form-item>
-        <el-form-item label="每类型展示上限">
+        <el-form-item label="每类型展示上限" :error="profileErrors['config.show_limit_per_type']">
           <el-input-number v-model="profileForm.config.show_limit_per_type" :min="1" />
           <div class="field-hint">每类型展示截断（预留推送/汇总用）</div>
         </el-form-item>
@@ -300,7 +300,7 @@
       :close-on-click-modal="false"
     >
       <el-form ref="nsFormRef" :model="nsForm" :rules="nsRules" label-width="110px">
-        <el-form-item label="厂商" prop="provider">
+        <el-form-item label="厂商" prop="provider" :error="nsErrors.provider">
           <!-- 三元组 provider/namespace/pattern 是唯一键，编辑时厂商不可改 -->
           <el-select
             v-model="nsForm.provider"
@@ -315,14 +315,14 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="Namespace" prop="namespace">
+        <el-form-item label="Namespace" prop="namespace" :error="nsErrors.namespace">
           <el-input v-model="nsForm.namespace" placeholder="如 acs_ecs_dashboard" />
         </el-form-item>
-        <el-form-item label="类型 pattern" prop="resource_type_pattern">
+        <el-form-item label="类型 pattern" prop="resource_type_pattern" :error="nsErrors.resource_type_pattern">
           <el-input v-model="nsForm.resource_type_pattern" placeholder="如 ACS::ECS::%" />
           <div class="field-hint">SQL LIKE 通配：% 任意串、_ 单字符</div>
         </el-form-item>
-        <el-form-item label="备注">
+        <el-form-item label="备注" :error="nsErrors.note">
           <el-input
             v-model="nsForm.note"
             type="textarea"
@@ -347,6 +347,12 @@ import { Plus, Edit } from '@element-plus/icons-vue'
 import alarmScanApi from '../../services/alarmScanApi'
 import userApi from '../../services/userApi'
 import { fmtTime } from '../../utils/datetime'
+import { useFieldErrors } from '../../utils/formErrors'
+
+// Phase 3：两个表单各持一份字段错误映射（扫描 Profile / Namespace 映射）
+// Profile 的 config 为嵌套对象，后端字段名形如 config.resource_types，按前缀动态绑定
+const { fieldErrors: profileErrors, applyApiError: applyProfileError, clearFieldErrors: clearProfileErrors } = useFieldErrors()
+const { fieldErrors: nsErrors, applyApiError: applyNsError, clearFieldErrors: clearNsErrors } = useFieldErrors()
 
 // 配置管理面板：扫描 Profile（过滤配置）+ Namespace↔资源类型映射。
 // 契约唯一来源：后端 docs/alarm_scan_api.md 第 4/5 节；本面板仅 admin 可见（父组件控制），内部写操作不再判角色。
@@ -594,6 +600,7 @@ const buildConfigPayload = () => {
 }
 
 const openCreateProfile = () => {
+  clearProfileErrors()
   profileDialogMode.value = 'create'
   Object.assign(profileForm, {
     id: null,
@@ -608,6 +615,7 @@ const openCreateProfile = () => {
 }
 
 const openEditProfile = (row) => {
+  clearProfileErrors()
   profileDialogMode.value = 'edit'
   Object.assign(profileForm, {
     id: row.id,
@@ -651,6 +659,7 @@ const handleSubmitProfile = async () => {
     loadResolved()
   } catch (error) {
     // 409 重名等错误提示已由拦截器弹出，这里只记日志
+    applyProfileError(error)
     console.error('保存扫描 Profile 失败:', error)
   } finally {
     profileSubmitting.value = false
@@ -721,6 +730,7 @@ const nsRules = {
 }
 
 const openCreateNsMap = () => {
+  clearNsErrors()
   nsDialogMode.value = 'create'
   Object.assign(nsForm, {
     id: null,
@@ -734,6 +744,7 @@ const openCreateNsMap = () => {
 }
 
 const openEditNsMap = (row) => {
+  clearNsErrors()
   nsDialogMode.value = 'edit'
   Object.assign(nsForm, {
     id: row.id,
@@ -766,6 +777,7 @@ const handleSubmitNsMap = async () => {
     nsDialogVisible.value = false
     loadNsMaps()
   } catch (error) {
+    applyNsError(error)
     console.error('保存 Namespace 映射失败:', error)
   } finally {
     nsSubmitting.value = false

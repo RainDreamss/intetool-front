@@ -81,17 +81,17 @@
       @close="resetForm"
     >
       <el-form :model="form" :rules="rules" ref="formRef" label-width="120px">
-        <el-form-item label="机器人名称" prop="name">
+        <el-form-item label="机器人名称" prop="name" :error="fieldErrors.name">
           <el-input v-model="form.name" placeholder="请输入机器人名称" />
         </el-form-item>
-        <el-form-item label="机器人类型" prop="bot_type">
+        <el-form-item label="机器人类型" prop="bot_type" :error="fieldErrors.bot_type">
           <el-select v-model="form.bot_type" placeholder="请选择机器人类型" style="width: 100%">
             <el-option label="钉钉" value="dingtalk" />
             <el-option label="飞书" value="feishu" />
             <el-option label="企业微信" value="wecom" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Webhook URL" prop="url">
+        <el-form-item label="Webhook URL" prop="url" :error="fieldErrors.url">
           <el-input
             v-model="form.url"
             placeholder="请输入Webhook URL"
@@ -99,7 +99,7 @@
             :rows="3"
           />
         </el-form-item>
-        <el-form-item label="密钥" prop="secret">
+        <el-form-item label="密钥" prop="secret" :error="fieldErrors.secret">
           <el-input
             v-model="form.secret"
             placeholder="可选，部分平台需要"
@@ -111,7 +111,7 @@
             <el-checkbox v-model="form.delete_secret">删除密钥</el-checkbox>
           </div>
         </el-form-item>
-        <el-form-item label="消息大小限制" prop="max_message_bytes">
+        <el-form-item label="消息大小限制" prop="max_message_bytes" :error="fieldErrors.max_message_bytes">
           <el-input-number
             v-model="form.max_message_bytes"
             placeholder="限制转发钉钉信息的文本大小"
@@ -138,6 +138,10 @@ import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { Plus, Search, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import emailApi from '@/services/emailApi'
+import { useFieldErrors } from '@/utils/formErrors'
+
+// Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
 
 const loading = ref(false)
 const submitLoading = ref(false)
@@ -267,6 +271,7 @@ const openEditDialog = (row) => {
 }
 
 const resetForm = () => {
+  clearFieldErrors()
   if (formRef.value) {
     formRef.value.resetFields()
   }
@@ -313,6 +318,7 @@ const handleSubmit = async () => {
       dialogVisible.value = false
       fetchBots()
     } catch (error) {
+      applyApiError(error)
       console.error('提交失败:', error)
     } finally {
       submitLoading.value = false

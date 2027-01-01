@@ -99,7 +99,7 @@
       :close-on-click-modal="false"
     >
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px">
-        <el-form-item label="中文名" prop="cn_name">
+        <el-form-item label="中文名" prop="cn_name" :error="fieldErrors.cn_name">
           <el-input 
             v-model="formData.cn_name" 
             placeholder="请输入中文名，1-64字符" 
@@ -107,7 +107,7 @@
             show-word-limit
           />
         </el-form-item>
-        <el-form-item label="英文名" prop="en_name">
+        <el-form-item label="英文名" prop="en_name" :error="fieldErrors.en_name">
           <el-input 
             v-model="formData.en_name" 
             placeholder="请输入英文标识符，如：aliyun-main"
@@ -115,7 +115,7 @@
           />
           <div class="form-tip">3-64字符，小写字母开头，允许数字/下划线/连字符</div>
         </el-form-item>
-        <el-form-item label="Access Key" prop="ak">
+        <el-form-item label="Access Key" prop="ak" :error="fieldErrors.ak">
           <el-input 
             v-model="formData.ak" 
             type="password" 
@@ -125,7 +125,7 @@
           />
           <div class="form-tip" v-if="dialogType === 'edit'">编辑时若不修改请留空</div>
         </el-form-item>
-        <el-form-item label="Secret Key" prop="sk">
+        <el-form-item label="Secret Key" prop="sk" :error="fieldErrors.sk">
           <el-input 
             v-model="formData.sk" 
             type="password" 
@@ -135,7 +135,7 @@
           />
           <div class="form-tip" v-if="dialogType === 'edit'">编辑时若不修改请留空</div>
         </el-form-item>
-        <el-form-item label="云厂商" prop="cloud_provider">
+        <el-form-item label="云厂商" prop="cloud_provider" :error="fieldErrors.cloud_provider">
           <el-select v-model="formData.cloud_provider" placeholder="请选择云厂商" clearable>
             <el-option label="阿里云" value="aliyun" />
             <el-option label="腾讯云" value="tencentcloud" />
@@ -144,7 +144,7 @@
             <el-option label="华为云" value="huaweicloud" />
           </el-select>
         </el-form-item>
-        <el-form-item label="允许角色" prop="allowed_roles">
+        <el-form-item label="允许角色" prop="allowed_roles" :error="fieldErrors.allowed_roles">
           <el-select v-model="formData.allowed_roles" multiple placeholder="请选择允许的角色">
             <el-option label="admin" value="admin" />
             <el-option label="oper" value="oper" />
@@ -170,6 +170,10 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Refresh, Edit, Delete } from '@element-plus/icons-vue'
 import cloudAccountApi from '../services/cloudAccountApi'
 import { useUserStore } from '../stores/userStore'
+import { useFieldErrors } from '../utils/formErrors'
+
+// Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
 
 // 用户store
 const userStore = useUserStore()
@@ -331,6 +335,7 @@ const handleAdd = () => {
 // 编辑
 const handleEdit = (row) => {
   dialogType.value = 'edit'
+  clearFieldErrors()
   Object.assign(formData, {
     id: row.id,
     cn_name: row.cn_name,
@@ -398,6 +403,7 @@ const handleSubmit = async () => {
     dialogVisible.value = false
     fetchData()
   } catch (error) {
+    applyApiError(error)
     console.error('操作失败:', error)
   } finally {
     submitLoading.value = false
@@ -406,6 +412,7 @@ const handleSubmit = async () => {
 
 // 重置表单
 const resetForm = () => {
+  clearFieldErrors()
   Object.assign(formData, {
     cn_name: '',
     en_name: '',

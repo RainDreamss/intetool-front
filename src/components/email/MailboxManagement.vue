@@ -108,19 +108,19 @@
       @close="resetForm"
     >
       <el-form :model="form" :rules="rules" ref="formRef" label-width="120px">
-        <el-form-item label="邮箱地址" prop="email_address">
+        <el-form-item label="邮箱地址" prop="email_address" :error="fieldErrors.email_address">
           <el-input v-model="form.email_address" placeholder="请输入邮箱地址" />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
+        <el-form-item label="描述" prop="description" :error="fieldErrors.description">
           <el-input v-model="form.description" placeholder="请输入描述" />
         </el-form-item>
-        <el-form-item label="IMAP服务器" prop="imap_server">
+        <el-form-item label="IMAP服务器" prop="imap_server" :error="fieldErrors.imap_server">
           <el-input v-model="form.imap_server" placeholder="例如: imap.exmail.qq.com" />
         </el-form-item>
-        <el-form-item label="IMAP用户名" prop="imap_username">
+        <el-form-item label="IMAP用户名" prop="imap_username" :error="fieldErrors.imap_username">
           <el-input v-model="form.imap_username" placeholder="请输入IMAP用户名" />
         </el-form-item>
-        <el-form-item v-if="!isEdit" label="IMAP密码" prop="imap_password">
+        <el-form-item v-if="!isEdit" label="IMAP密码" prop="imap_password" :error="fieldErrors.imap_password">
           <el-input
             v-model="form.imap_password"
             type="password"
@@ -132,7 +132,7 @@
           <el-form-item label="修改密码">
             <el-checkbox v-model="changePassword">修改密码</el-checkbox>
           </el-form-item>
-          <el-form-item v-if="changePassword" label="IMAP密码" prop="imap_password">
+          <el-form-item v-if="changePassword" label="IMAP密码" prop="imap_password" :error="fieldErrors.imap_password">
             <el-input
               v-model="form.imap_password"
               type="password"
@@ -141,7 +141,7 @@
             />
           </el-form-item>
         </template>
-        <el-form-item label="状态" prop="is_active">
+        <el-form-item label="状态" prop="is_active" :error="fieldErrors.is_active">
           <el-switch v-model="form.is_active" />
         </el-form-item>
       </el-form>
@@ -161,6 +161,10 @@ import { Plus, Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import emailApi from '@/services/emailApi'
 import schedulerApi from '@/services/schedulerApi'
+import { useFieldErrors } from '@/utils/formErrors'
+
+// Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
 
 const loading = ref(false)
 const submitLoading = ref(false)
@@ -297,6 +301,7 @@ const openEditDialog = (row) => {
 }
 
 const resetForm = () => {
+  clearFieldErrors()
   if (formRef.value) {
     formRef.value.resetFields()
   }
@@ -336,6 +341,7 @@ const handleSubmit = async () => {
       dialogVisible.value = false
       fetchMailboxes()
     } catch (error) {
+      applyApiError(error)
       console.error('提交失败:', error)
     } finally {
       submitLoading.value = false

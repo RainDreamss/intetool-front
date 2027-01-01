@@ -104,7 +104,7 @@
       @close="resetForm"
     >
       <el-form :model="form" :rules="rules" ref="formRef" label-width="110px">
-        <el-form-item label="云账号" prop="account">
+        <el-form-item label="云账号" prop="account" :error="fieldErrors.account">
           <!-- 计划与账号一一绑定（每账号最多一条），创建后不可改账号 -->
           <el-select
             v-if="dialogMode === 'create'"
@@ -118,7 +118,7 @@
           </el-select>
           <el-input v-else :model-value="accountLabel(form.account)" disabled />
         </el-form-item>
-        <el-form-item label="扫描间隔" prop="interval_minutes">
+        <el-form-item label="扫描间隔" prop="interval_minutes" :error="fieldErrors.interval_minutes">
           <el-input-number
             v-model="form.interval_minutes"
             :min="5"
@@ -129,7 +129,7 @@
           <span class="unit-text">分钟</span>
           <div class="field-hint">范围 5 分钟 - 7 天（10080 分钟）；监控扫描一般建议 1 天（1440 分钟）</div>
         </el-form-item>
-        <el-form-item label="扫描 Profile" prop="profile_id">
+        <el-form-item label="扫描 Profile" prop="profile_id" :error="fieldErrors.profile_id">
           <el-select
             v-model="form.profile_id"
             clearable
@@ -174,6 +174,10 @@ import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { Plus, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import alarmScanApi from '@/services/alarmScanApi'
+import { useFieldErrors } from '@/utils/formErrors'
+
+// Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
 import { fmtTime } from '@/utils/datetime'
 import { useUserStore } from '@/stores/userStore'
 
@@ -322,6 +326,7 @@ const openEditDialog = (row) => {
 }
 
 const resetForm = () => {
+  clearFieldErrors()
   formRef.value?.clearValidate()
 }
 
@@ -351,6 +356,7 @@ const handleSubmit = async () => {
     dialogVisible.value = false
     loadSchedules()
   } catch (error) {
+    applyApiError(error)
     console.error('提交定时扫描计划失败:', error)
   } finally {
     submitting.value = false

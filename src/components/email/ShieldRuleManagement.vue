@@ -102,7 +102,7 @@
       @close="resetForm"
     >
       <el-form :model="form" :rules="rules" ref="formRef" label-width="140px">
-        <el-form-item label="所属邮箱" prop="mailbox_id">
+        <el-form-item label="所属邮箱" prop="mailbox_id" :error="fieldErrors.mailbox_id">
           <el-select 
             v-model="form.mailbox_id" 
             placeholder="请选择邮箱" 
@@ -117,7 +117,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="过期时间" prop="end_time">
+        <el-form-item label="过期时间" prop="end_time" :error="fieldErrors.end_time">
           <el-date-picker
             v-model="form.end_time"
             type="datetime"
@@ -133,7 +133,7 @@
         
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="发件人包含">
+            <el-form-item label="发件人包含" :error="fieldErrors.from_contain">
               <el-input 
                 v-model="form.from_contain" 
                 placeholder="发件人包含关键词" 
@@ -146,7 +146,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="发件人不包含">
+            <el-form-item label="发件人不包含" :error="fieldErrors.from_not_contain">
               <el-input 
                 v-model="form.from_not_contain" 
                 placeholder="发件人不包含关键词" 
@@ -162,7 +162,7 @@
         
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="收件人包含">
+            <el-form-item label="收件人包含" :error="fieldErrors.to_contain">
               <el-input 
                 v-model="form.to_contain" 
                 placeholder="收件人包含关键词" 
@@ -175,7 +175,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="收件人不包含">
+            <el-form-item label="收件人不包含" :error="fieldErrors.to_not_contain">
               <el-input 
                 v-model="form.to_not_contain" 
                 placeholder="收件人不包含关键词" 
@@ -191,7 +191,7 @@
         
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="抄送包含">
+            <el-form-item label="抄送包含" :error="fieldErrors.cc_contain">
               <el-input 
                 v-model="form.cc_contain" 
                 placeholder="抄送包含关键词" 
@@ -204,7 +204,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="抄送不包含">
+            <el-form-item label="抄送不包含" :error="fieldErrors.cc_not_contain">
               <el-input 
                 v-model="form.cc_not_contain" 
                 placeholder="抄送不包含关键词" 
@@ -220,7 +220,7 @@
         
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="主题包含">
+            <el-form-item label="主题包含" :error="fieldErrors.subject_contain">
               <el-input 
                 v-model="form.subject_contain" 
                 placeholder="主题包含关键词" 
@@ -233,7 +233,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="主题不包含">
+            <el-form-item label="主题不包含" :error="fieldErrors.subject_not_contain">
               <el-input 
                 v-model="form.subject_not_contain" 
                 placeholder="主题不包含关键词" 
@@ -249,7 +249,7 @@
         
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="正文包含">
+            <el-form-item label="正文包含" :error="fieldErrors.body_contain">
               <el-input 
                 v-model="form.body_contain" 
                 placeholder="正文包含关键词" 
@@ -262,7 +262,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="正文不包含">
+            <el-form-item label="正文不包含" :error="fieldErrors.body_not_contain">
               <el-input 
                 v-model="form.body_not_contain" 
                 placeholder="正文不包含关键词" 
@@ -295,6 +295,10 @@ import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { Plus, Search, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import emailApi from '@/services/emailApi'
+import { useFieldErrors } from '@/utils/formErrors'
+
+// Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
 
 const loading = ref(false)
 const submitLoading = ref(false)
@@ -551,6 +555,7 @@ const openEditDialog = (row) => {
 }
 
 const resetForm = () => {
+  clearFieldErrors()
   if (formRef.value) {
     formRef.value.resetFields()
   }
@@ -601,6 +606,7 @@ const handleSubmit = async () => {
       dialogVisible.value = false
       fetchRules()
     } catch (error) {
+      applyApiError(error)
       console.error('提交失败:', error)
     } finally {
       submitLoading.value = false

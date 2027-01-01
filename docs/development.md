@@ -121,7 +121,7 @@ intetool-front/
 │   ├── components/        # 页面级组件（路由直连）；email/ 与 cloud-resource/ 为邮件监控、云资源管理的 Tab 子面板
 │   ├── services/          # API 封装层：api.js（axios 实例）+ 业务域文件
 │   ├── stores/            # pinia store（用户态）
-│   ├── utils/             # 通用工具（cookie 读写）
+│   ├── utils/             # 通用工具（cookie / 时间格式化 datetime / 字段错误 formErrors / 任务轮询 taskPoll / 主题 theme / 图表配色 chartTheme）
 │   └── assets/            # 图片资源
 ├── docs/                  # 前端侧文档（索引：docs/README.md）
 └── tests/                 # 测试（策略见 tests/README.md）

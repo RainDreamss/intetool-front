@@ -1,7 +1,7 @@
 <template>
   <div class="scheduler-settings" v-loading="loading">
     <el-form :model="form" :rules="rules" ref="formRef" label-width="130px" class="settings-form">
-      <el-form-item label="邮件轮询">
+      <el-form-item label="邮件轮询" :error="fieldErrors.email_poll_enabled">
         <el-switch
           v-model="form.email_poll_enabled"
           active-text="启用"
@@ -13,7 +13,7 @@
         </div>
       </el-form-item>
 
-      <el-form-item label="轮询间隔" prop="email_poll_interval_seconds">
+      <el-form-item label="轮询间隔" prop="email_poll_interval_seconds" :error="fieldErrors.email_poll_interval_seconds">
         <el-input-number
           v-model="form.email_poll_interval_seconds"
           :min="5"
@@ -35,7 +35,7 @@
         </el-alert>
       </el-form-item>
 
-      <el-form-item label="错误通知机器人" prop="error_notify_bot_id">
+      <el-form-item label="错误通知机器人" prop="error_notify_bot_id" :error="fieldErrors.error_notify_bot_id">
         <el-select
           v-model="form.error_notify_bot_id"
           clearable
@@ -73,6 +73,10 @@ import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import schedulerApi from '@/services/schedulerApi'
 import emailApi from '@/services/emailApi'
+import { useFieldErrors } from '@/utils/formErrors'
+
+// Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
+const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
 
 // 本面板仅 admin/oper 可见（EmailMonitor 页签级门禁），GET/PUT 403 无需静默降级
 const BOT_TYPE_LABELS = {
@@ -139,6 +143,7 @@ const loadBots = async () => {
 const handleSave = async () => {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
+  clearFieldErrors()
   submitting.value = true
   try {
     // error_notify_bot_id 显式传 null = 清除通知；select 清空后可能是 undefined/''，统一归一为 null
@@ -152,6 +157,7 @@ const handleSave = async () => {
     applySettings(res.data || {})
     ElMessage.success('已保存，修改即时生效')
   } catch (error) {
+    applyApiError(error)
     console.error('保存调度器配置失败:', error)
   } finally {
     submitting.value = false

@@ -24,21 +24,21 @@
             />
           </el-form-item>
           
-          <el-form-item label="昵称" prop="usernick">
+          <el-form-item label="昵称" prop="usernick" :error="profileErrors.usernick">
             <el-input 
               v-model="profileForm.usernick" 
               placeholder="请输入昵称"
             />
           </el-form-item>
           
-          <el-form-item label="邮箱" prop="email">
+          <el-form-item label="邮箱" prop="email" :error="profileErrors.email">
             <el-input 
               v-model="profileForm.email" 
               placeholder="请输入邮箱地址"
             />
           </el-form-item>
           
-          <el-form-item label="描述">
+          <el-form-item label="描述" :error="profileErrors.descript">
             <el-input
               v-model="profileForm.descript"
               type="textarea"
@@ -72,7 +72,7 @@
           label-width="100px"
           class="password-form"
         >
-          <el-form-item label="当前密码" prop="old_password">
+          <el-form-item label="当前密码" prop="old_password" :error="passwordErrors.old_password">
             <el-input
               v-model="passwordForm.old_password"
               type="password"
@@ -81,7 +81,7 @@
             />
           </el-form-item>
           
-          <el-form-item label="新密码" prop="new_password">
+          <el-form-item label="新密码" prop="new_password" :error="passwordErrors.new_password">
             <el-input
               v-model="passwordForm.new_password"
               type="password"
@@ -122,6 +122,11 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import userApi from '../services/userApi'
 import { useUserStore } from '../stores/userStore'
+import { useFieldErrors } from '../utils/formErrors'
+
+// Phase 3：两个表单各持一份字段错误映射（基本信息 / 修改密码）
+const { fieldErrors: profileErrors, applyApiError: applyProfileError, clearFieldErrors: clearProfileErrors } = useFieldErrors()
+const { fieldErrors: passwordErrors, applyApiError: applyPasswordError, clearFieldErrors: clearPasswordErrors } = useFieldErrors()
 
 // 表单引用
 const profileFormRef = ref()
@@ -259,6 +264,8 @@ const updateProfile = async () => {
     await loadUserInfo()
     
   } catch (error) {
+    // validate 与接口共用 try：仅 ApiError 才提取字段错误
+    if (error?.name === 'ApiError') applyProfileError(error)
     console.error('更新个人信息失败:', error)
   } finally {
     profileLoading.value = false
@@ -267,6 +274,7 @@ const updateProfile = async () => {
 
 // 重置个人信息表单
 const resetProfile = () => {
+  clearProfileErrors()
   if (profileFormRef.value) {
     profileFormRef.value.resetFields()
   }
@@ -311,6 +319,8 @@ const changePassword = async () => {
     }, 1000)
     
   } catch (error) {
+    // validate 与接口共用 try：仅 ApiError 才提取字段错误
+    if (error?.name === 'ApiError') applyPasswordError(error)
     console.error('修改密码失败:', error)
   } finally {
     passwordLoading.value = false
@@ -319,6 +329,7 @@ const changePassword = async () => {
 
 // 重置密码表单
 const resetPassword = () => {
+  clearPasswordErrors()
   if (passwordFormRef.value) {
     passwordFormRef.value.resetFields()
   }
