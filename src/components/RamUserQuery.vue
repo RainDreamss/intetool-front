@@ -312,7 +312,7 @@
 
                     <el-table-column prop="last_login_date" label="最后登录" min-width="180">
                       <template #default="scope">
-                        {{ fmtDateTime(scope.row.last_login_date) }}
+                        {{ fmtTime(scope.row.last_login_date) }}
                       </template>
                     </el-table-column>
                   </el-table>
@@ -377,7 +377,7 @@ import { Download, DocumentCopy, Expand, Fold } from '@element-plus/icons-vue'
 import ramUserApi from '../services/ramUserApi'
 import cloudAccountApi from '../services/cloudAccountApi'
 import * as XLSX from 'xlsx'
-import { fmtDateTime } from '../utils/datetime'
+import { fmtTime, fmtDateTime } from '../utils/datetime'
 
 // 响应式数据
 const loading = ref(false)

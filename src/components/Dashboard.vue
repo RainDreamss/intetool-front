@@ -40,7 +40,7 @@
             </div>
             <el-divider direction="vertical" />
             <div class="metric">
-              <span class="metric-value metric-value-sm">{{ fmtTime(overview.latestSyncAt, '—') }}</span>
+              <span class="metric-value metric-value-sm">{{ fmtTime(overview.latestSyncAt) }}</span>
               <span class="metric-label">最近资产同步</span>
             </div>
           </div>
@@ -78,7 +78,7 @@
           <div class="scan-line">
             <span class="scan-title">#{{ lastScan.id }} · {{ lastScan.account_en_name }}</span>
             <TaskStatusTag :status="lastScan.status" />
-            <span class="scan-time">{{ fmtTime(lastScan.created_at, '—') }}</span>
+            <span class="scan-time">{{ fmtTime(lastScan.created_at) }}</span>
           </div>
           <div class="scan-line scan-numbers">
             <span>未配规则 <b class="num-danger">{{ lastScan.stats?.uncovered ?? '-' }}</b></span>

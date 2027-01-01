@@ -4,29 +4,20 @@ import { describe, it, expect } from 'vitest'
 import { fmtTime, fmtDateTime } from '@/utils/datetime'
 
 describe('fmtTime', () => {
-  it('falsy 默认兜底 -', () => {
+  it('falsy 兜底 -', () => {
     for (const v of [null, undefined, '', 0, false]) {
       expect(fmtTime(v)).toBe('-')
     }
   })
 
-  it('empty 参数化兜底（Dashboard 用 —）', () => {
-    expect(fmtTime(null, '—')).toBe('—')
-    expect(fmtTime('', '—')).toBe('—')
-    expect(fmtTime(undefined, '—')).toBe('—')
-  })
-
-  it('有效时间返回 zh-CN 本地时间串，empty 只作用于 falsy', () => {
+  it('有效时间返回 zh-CN 本地时间串', () => {
     const v = '2027-01-01T19:19:50Z'
     expect(fmtTime(v)).toBe(new Date(v).toLocaleString('zh-CN'))
-    expect(fmtTime(v, '—')).toBe(new Date(v).toLocaleString('zh-CN'))
     expect(fmtTime(v)).toContain('2027')
   })
 
-  it('locale 钉死 zh-CN（不随浏览器默认 locale）', () => {
-    const v = '2027-01-01T19:19:50Z'
-    // zh-CN 用斜杠日期分隔；显式传 zh-CN 与默认无参在中文环境一致，这里锁定斜杠格式
-    expect(fmtTime(v)).toMatch(/2027\/1\/1/)
+  it('locale 钉死 zh-CN（斜杠日期格式）', () => {
+    expect(fmtTime('2027-01-01T19:19:50Z')).toMatch(/2027\/1\/1/)
   })
 })
 
@@ -42,7 +33,7 @@ describe('fmtDateTime', () => {
     expect(fmtDateTime('2027-13-45T99:99:99Z')).toBe('-')
   })
 
-  it('有效时间返回补零 YYYY-MM-DD HH:mm:ss（TZ=UTC）', () => {
+  it('有效时间返回补零 YYYY-MM-DD HH:mm:ss（TZ=UTC，RamUserQuery 导出用）', () => {
     expect(fmtDateTime('2027-01-01T19:19:50Z')).toBe('2027-01-01 19:19:50')
     expect(fmtDateTime('2027-06-15T08:05:03Z')).toBe('2027-06-15 08:05:03')
   })
