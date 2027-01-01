@@ -2,7 +2,7 @@
 
 > 本表是前端侧的调用索引，不是接口契约。请求参数、响应字段、错误码一律以 [后端 docs/README.md](https://github.com/RainDreamss/intetool-backend/blob/main/docs/README.md) 全量速查表与各 `*_api.md` 为准，本仓库不复制后端文档。
 >
-> 生成方式：穷举 `src/services/*.js` 中全部请求定义（14 个业务 service，`api.js` 为共享 axios 实例不计，共 101 个请求定义），与后端 `app/routes/*.py` 实际注册路由逐条比对，并 grep 全部组件确认每个方法的真实调用方。
+> 生成方式：穷举 `src/services/*.js` 中全部请求定义（14 个业务 service，`api.js` 为共享 axios 实例不计，共 102 个请求定义；其中扫描导出走 `download()` 助手、无 `url:` 键，按 `url:` grep 计数会少 1），与后端 `app/routes/*.py` 实际注册路由逐条比对，并 grep 全部组件确认每个方法的真实调用方。
 > 对齐范围：路径 + HTTP 方法是否存在 + 有无调用方；字段级对齐（入参/出参/分页/错误码）以后端文档为准，不在本表展开。
 > 后端存在而前端未调用的路由（各模块单资源 GET、`/health`、`/consul/reloadconf` 等）在各节就近标注，不计入本表。
 
