@@ -1043,7 +1043,7 @@ const query = async () => {
     
     // keyword/match_type 不发送后端：后端无缓存，加条件即重查云 API，成本高。
     // 过滤由前端本地完成（applyFilter 对已返回结果按 eip_name/实例名匹配，
-    // 表格/图表/导出同源跟随），后端两字段为预留位（见后端 cloud_monitor_api.md §4）。
+    // 表格/图表/导出同源跟随）；后端已移除这两字段声明（见后端 cloud_monitor_api.md §4）。
     
     console.log('开始查询共享带宽IP排名...', data)
     
