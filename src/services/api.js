@@ -176,7 +176,6 @@ service.interceptors.request.use(
       }
     }
 
-    // console.log('Request:', config)
     return config
   },
   error => {
@@ -196,7 +195,6 @@ service.interceptors.response.use(
     // 2xx 即成功（契约见文件头注释），直接返回外壳 { code, message, data, trace_id }。
     // 注意：这里返回的是响应体本身，不是 axios response，组件不要再 .data 一层拿外壳。
     const res = response.data
-    console.log('Response:', res)
     return res
   },
   async error => {
