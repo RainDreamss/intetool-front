@@ -486,12 +486,5 @@ const handleLoginSuccess = () => {
   padding: 10px 0;
 }
 
-.export-dropdown {
-  margin-left: 10px;
-}
-
-.export-dropdown .el-dropdown-menu {
-  min-width: 120px;
-}
 
 </style>

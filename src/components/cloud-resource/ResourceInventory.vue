@@ -274,6 +274,7 @@ import { TooltipComponent, LegendComponent, GridComponent } from 'echarts/compon
 import VChart from 'vue-echarts'
 import cloudResourceApi from '../../services/cloudResourceApi'
 import { createTaskPoller } from '../../utils/taskPoll'
+import { fmtTime } from '../../utils/datetime'
 import { themeState } from '../../utils/theme'
 import { chartThemeColors } from '../../utils/chartTheme'
 import { useUserStore } from '../../stores/userStore'
@@ -298,8 +299,6 @@ const writeDisabledReason = computed(() =>
 )
 
 // 时间一律 new Date 解析 +00:00 ISO 后转本地时区（仓库约定，无格式 shim）
-const fmtTime = (v) => (v ? new Date(v).toLocaleString('zh-CN') : '-')
-
 const PHASE_LABELS = { counts: '拉取概览计数', details: '拉取资源明细' }
 const phaseLabel = (phase) => PHASE_LABELS[phase] || phase || ''
 

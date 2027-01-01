@@ -74,7 +74,7 @@
               <el-tag size="small" type="danger" effect="light">失败</el-tag>
             </el-tooltip>
             <span v-else class="never-run">尚未触发</span>
-            <span class="last-run-time">{{ row.last_run_at ? formatDate(row.last_run_at) : '' }}</span>
+            <span class="last-run-time">{{ row.last_run_at ? fmtTime(row.last_run_at) : '' }}</span>
           </div>
         </template>
       </el-table-column>
@@ -174,6 +174,7 @@ import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { Plus, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import alarmScanApi from '@/services/alarmScanApi'
+import { fmtTime } from '@/utils/datetime'
 import { useUserStore } from '@/stores/userStore'
 
 // 定时扫描计划（后端 cd069e5，docs/alarm_scan_api.md 第 8 章）：
@@ -243,11 +244,6 @@ const humanInterval = (minutes) => {
   if (minutes % 1440 === 0) return `${minutes / 1440} 天`
   if (minutes % 60 === 0) return `${minutes / 60} 小时`
   return `${minutes} 分钟`
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return '-'
-  return new Date(dateString).toLocaleString('zh-CN')
 }
 
 // ---- 启用开关（表格内直接 PUT，单字段更新）----

@@ -43,7 +43,7 @@
       <el-table-column label="有效期" width="170">
         <template #default="{ row }">
           <el-tag v-if="!row.expires_at" size="small" effect="plain" type="warning">永久</el-tag>
-          <span v-else>{{ formatDate(row.expires_at) }}</span>
+          <span v-else>{{ fmtTime(row.expires_at) }}</span>
           <!-- 永久屏蔽靠可见性防腐：持续展示已屏蔽天数，提醒定期复核 -->
           <div v-if="isActiveLike(row)" class="shield-days">已屏蔽 {{ shieldDays(row) }} 天</div>
         </template>
@@ -57,7 +57,7 @@
         </template>
       </el-table-column>
       <el-table-column label="创建时间" width="165">
-        <template #default="{ row }">{{ formatDate(row.created_at) }}</template>
+        <template #default="{ row }">{{ fmtTime(row.created_at) }}</template>
       </el-table-column>
       <el-table-column v-if="canManage" label="操作" width="150" fixed="right">
         <template #default="{ row }">
@@ -107,6 +107,7 @@ import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { Plus, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import alarmScanApi from '@/services/alarmScanApi'
+import { fmtTime } from '@/utils/datetime'
 import { useUserStore } from '@/stores/userStore'
 import ShieldDialog from './ShieldDialog.vue'
 
@@ -167,11 +168,6 @@ const handleSizeChange = () => {
 }
 
 const accountLabel = (enName) => props.accounts.find(item => item.value === enName)?.label || enName
-
-const formatDate = (dateString) => {
-  if (!dateString) return '-'
-  return new Date(dateString).toLocaleString('zh-CN')
-}
 
 // active 与派生 expired 都是「在管」的屏蔽（库内 status 均 active），可编辑/解除
 const isActiveLike = (row) => row.effective_status === 'active' || row.effective_status === 'expired'

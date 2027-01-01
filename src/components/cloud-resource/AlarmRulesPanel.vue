@@ -211,6 +211,7 @@ import { Refresh, Clock } from '@element-plus/icons-vue'
 import alarmRuleApi from '../../services/alarmRuleApi'
 import cloudResourceApi from '../../services/cloudResourceApi'
 import { createTaskPoller } from '../../utils/taskPoll'
+import { fmtTime } from '../../utils/datetime'
 import { useUserStore } from '../../stores/userStore'
 import TaskStatusTag from './TaskStatusTag.vue'
 
@@ -257,8 +258,6 @@ const writeDisabledReason = computed(() => {
 })
 
 // 时间一律 new Date 解析 +00:00 ISO 后转本地时区（仓库约定，无格式 shim）
-const fmtTime = (v) => (v ? new Date(v).toLocaleString('zh-CN') : '-')
-
 // 任务阶段文案（后端 docs/alarm_rule_api.md「后台任务模型」：fetch/persist）
 const PHASE_LABELS = { fetch: '云端拉取规则', persist: '关联展开落库' }
 const phaseLabel = (phase) => PHASE_LABELS[phase] || phase || ''

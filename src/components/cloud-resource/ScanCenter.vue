@@ -503,6 +503,7 @@ import alarmScanApi from '../../services/alarmScanApi'
 import alarmRuleApi from '../../services/alarmRuleApi'
 import cloudResourceApi from '../../services/cloudResourceApi'
 import { createTaskPoller } from '../../utils/taskPoll'
+import { fmtTime } from '../../utils/datetime'
 import { themeState } from '../../utils/theme'
 import { chartThemeColors } from '../../utils/chartTheme'
 import { useUserStore } from '../../stores/userStore'
@@ -531,8 +532,6 @@ const canWrite = computed(() =>
 )
 // 屏蔽是平台内部数据操作（不调云 API），不受厂商限制，仅要求 admin/oper（后端同口径校验）
 const canShield = computed(() => userStore.isAdmin || userStore.isOperator)
-
-const fmtTime = (v) => (v ? new Date(v).toLocaleString('zh-CN') : '-')
 
 const PHASE_LABELS = { compute: '覆盖判定计算', persist: '结果落库' }
 const phaseLabel = (phase) => PHASE_LABELS[phase] || phase || ''

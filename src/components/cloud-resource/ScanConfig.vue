@@ -346,6 +346,7 @@ import { ElMessage } from 'element-plus'
 import { Plus, Edit } from '@element-plus/icons-vue'
 import alarmScanApi from '../../services/alarmScanApi'
 import userApi from '../../services/userApi'
+import { fmtTime } from '../../utils/datetime'
 
 // 配置管理面板：扫描 Profile（过滤配置）+ Namespace↔资源类型映射。
 // 契约唯一来源：后端 docs/alarm_scan_api.md 第 4/5 节；本面板仅 admin 可见（父组件控制），内部写操作不再判角色。
@@ -800,8 +801,6 @@ const creatorLabel = (row) => {
 }
 
 // 时间展示口径与 cloud-resource 其余面板一致：本地时区 toLocaleString
-const fmtTime = (v) => (v ? new Date(v).toLocaleString('zh-CN') : '-')
-
 onMounted(() => {
   loadProfiles()
   loadUserNames()

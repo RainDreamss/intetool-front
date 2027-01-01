@@ -88,10 +88,11 @@ const activeTab = ref('shield')
   flex-direction: column;
 }
 
+/* 圆角/阴影走设计语言 token，与全站卡片一致（--it-shadow-card 深色主题自动切换） */
 .monitor-tabs {
-  border-radius: 8px;
+  border-radius: var(--it-radius-base);
   border: none;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: var(--it-shadow-card);
   overflow: hidden;
   box-sizing: border-box;
 }
