@@ -39,7 +39,7 @@ unit 源文件在 `backup/local/intetool-front.service`（不入库：这是本�
 
 ```bash
 sudo systemctl start intetool-front               # 起
-sudo systemctl stop intetool-front                # 停
+sudo systemctl stop intetool-front                # 停（共同开发期仅维护者统一操作）
 systemctl status intetool-front                   # 状态 + 最近几行日志
 journalctl -u intetool-front -f                   # 跟日志（webpack 编译进度与报错都在这）
 systemctl show intetool-front -p MemoryCurrent    # 实时内存占用
@@ -49,7 +49,7 @@ systemctl show intetool-front -p MemoryCurrent    # 实时内存占用
 
 约定：
 
-- 未 enable，不随 WSL 自启；测试完 stop，与后端 `intetool.service` 同一习惯
+- 未 enable，不随 WSL 自启；共同开发期服务常驻，各会话不 stop，停止由维护者统一操作，避免误停他人正在使用的共享服务（与后端 `intetool.service` 同一约定，后端 2026-12-16 起调整）
 - `start` 会通过 `Wants=intetool.service` + `After=` 顺带拉起后端，不必手动起两次；反向不成立，`stop` 前端不会停后端（联调时常常只想重启前端）。只用 curl 调接口时可单起后端：`sudo systemctl start intetool`
 - 对后端是单向弱依赖：后端 unit 不存在时前端照样能起，只是所有 `/api` 请求 502
 - `Restart=on-failure` + 120 秒内最多重启 3 次；动手前先 `status` 确认当前状态，别假设
