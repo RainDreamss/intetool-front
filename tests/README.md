@@ -38,7 +38,7 @@ npm run test:coverage   # 覆盖率报告（v8，只统计 services / stores / u
 | 2. 组件层 | `tests/components/` | 用 `@vue/test-utils` 挂载页面组件，断言渲染与交互；service 层 mock 掉 | jsdom + mock |
 | 3. 契约层 | `tests/contract/`（规划） | 对本地起的真实后端打接口冒烟，校验响应外壳与字段名，防止前后端契约漂移 | 本地后端，缺失自动 skip |
 
-第 2 层已有用例（徽标判定类，见下表），挂载模式：真 element-plus 插件 + `vi.mock` service + jsdom 补 `ResizeObserver`/`matchMedia` 垫片（el-table 依赖）。组件普遍上千行且逻辑与 UI 高度耦合，第 2 层优先覆盖小而有逻辑的组件与无法真机强制的状态分支，不要一上来啃 SharedBandwidth.vue。
+第 2 层已有用例（徽标判定类 + 大页面数据渲染，见下表），挂载模式：真 element-plus 插件 + `vi.mock` service + jsdom 补 `ResizeObserver`/`matchMedia` 垫片（el-table 依赖）。组件普遍上千行且逻辑与 UI 高度耦合，第 2 层优先覆盖小而有逻辑的组件与无法真机强制的状态分支。大组件（SharedBandwidth.vue 2100+ 行）已于 2027-01-01 按「重依赖打桩」模式覆盖：vue-echarts mock 成透传 option 的桩组件（断言图表数据映射，不渲染 canvas）、xlsx mock 掉 utils/writeFile（断言导出行映射，不真写文件）、ElMessage spyOn 断言提示；script setup 的 ref/computed/方法可经 wrapper.vm 直接读写驱动状态。
 
 ## 当前覆盖
 
@@ -47,9 +47,13 @@ npm run test:coverage   # 覆盖率报告（v8，只统计 services / stores / u
 | `tests/unit/utils/cookie.spec.js` | set/get 往返、encodeURIComponent 特殊字符、exists、remove 后取回 null、缺失键返回 null |
 | `tests/unit/stores/userStore.spec.js` | 初始未登录、setUser 持久化到 localStorage、角色判定（admin / administrator / super_admin / oper / operator / user）、clearUser、initUser 从 localStorage 恢复与脏数据兜底 |
 | `tests/components/MailboxHealthBadge.spec.js` | 邮箱健康度判定链全 6 分支：停滞（引擎异常场景无法真机强制）、正常、轮询已暂停优先级、last_error 最高优先级、尚未轮询、未启用「-」、调度器配置 403 降级 |
-| `tests/components/ScheduleStatusBadge.spec.js` | 定时计划 last_status 四态徽标：triggered/skipped_in_flight/error/尚未触发 的文案与颜色（error 态需前置缺失账号，无法真机强制） |
+| `tests/components/ScheduleStatusBadge.spec.js` | 定时计划 last_status 四态徽标：triggered/skipped_in_flight/error/尚未触发 的文案与颜色（error 态已于 2027-01-01 用临时假账号 err_badge_smoke 运行时实测，四态仍用 mock 锁定） |
+| `tests/unit/utils/formErrors.spec.js` | Phase 3 useFieldErrors：fieldErrors 提取、null field 模型级错误跳过、同字段首条优先、缺 field/message 跳过、整体替换、clear、多实例隔离 |
+| `tests/components/GroupFieldErrors.spec.js` | Phase 3 字段级标红接线：Validation_Error 标红对应字段并显示后端原文、多字段同时标红、非字段错误（409）清空旧标红（el-dialog 内联 stub + 100ms 防抖等待） |
+| `tests/unit/services/api.spec.js` | api.js 拦截器全链路（25 例）：2xx 返回外壳本身、Bearer 头 cookie 优先/localStorage 回退、Content-Type 终态（post/put json、delete 无、upload multipart）、upload 进度百分比、ApiError 压平（fieldErrors/traceId/requestInfo/HTTP_x 回退）、4xx toast 透传、网络/超时分类、silent 豁免、401 三 code 分流（会话三处清齐+登录框事件 / Login_Failed 交还）、403 Account_Disabled 收敛与权限透传、5xx 弹框诊断卡片（Error ID/Trace ID/接口）与复制/cancel-close 区分、clipboard 缺失 execCommand 回退、download 文件名 RFC 5987 优先/fallback、blob 错误体还原 |
+| `tests/components/SharedBandwidth.spec.js` | 共享带宽页数据渲染（16 例，mock 补真实数据阻塞的回归）：账号三厂商过滤+自动首选、华为无地域分支（packages 只带 account、查询不发 region_id）、火山地域新接口映射、未选地域不拉包、查询校验守卫、查询参数与表格字段映射（toFixed/序号）、汇总卡片映射与 >80 标红、attrs=null 清零、空结果、前端筛选 contain/prefix/not_contain+重算序号+空态、图表 Top10 切片/倒序/数据类型切换、导出中文表头+'-' 兜底+汇总 sheet+文件名 |
 
-`services/` 层尚无用例。第一优先是给 `api.js` 的响应拦截器补测试（返回的是响应体本身而非 axios response、401 走 reject 并派发 `show-login-dialog`、5xx 弹 Error ID），这层是全仓库的错误处理单点，改动风险最高。
+`services/` 层首个用例已于 2027-01-01 落地：`api.js` 拦截器（全仓库错误处理单点）。零网络模式：`service.defaults.adapter` 注入自定义适配器；注意 axios 的 validateStatus 拒绝逻辑（settle）在内置 xhr/http 适配器内部，自定义适配器须自行对非 2xx reject 带 response/config 的 AxiosError，才与真实错误对象同构。element-plus 整体 vi.mock（ElMessage/ElMessageBox 只断言调用）；baseURL 在模块导入时读 env，须先设 `process.env.VUE_APP_BASE_API` 再动态 import。其余业务 service 的 URL/方法拼装用例仍缺，按需补。
 
 ## 隔离约定
 
