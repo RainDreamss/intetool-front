@@ -52,7 +52,7 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" width="170">
-          <template #default="{ row }">{{ formatDate(row.created_at) }}</template>
+          <template #default="{ row }">{{ fmtTime(row.created_at) }}</template>
         </el-table-column>
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
@@ -170,6 +170,7 @@ import { Plus, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import smtpApi from '../services/smtpApi'
 import { useFieldErrors } from '../utils/formErrors'
+import { fmtTime } from '../utils/datetime'
 
 // Phase 3：两个表单各持一份字段错误映射（发信配置 / 测试发信）
 const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
@@ -188,8 +189,6 @@ const loading = ref(false)
 const page = ref(1)
 const perPage = ref(20)
 const total = ref(0)
-
-const formatDate = (value) => (value ? new Date(value).toLocaleString('zh-CN') : '-')
 
 const fetchSettings = async () => {
   loading.value = true

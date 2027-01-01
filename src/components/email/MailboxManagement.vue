@@ -60,7 +60,7 @@
           <el-tag v-else-if="!row.last_check_at" type="info" effect="plain">尚未轮询</el-tag>
           <el-tooltip
             v-else-if="isStalled(row)"
-            :content="`最近检查：${formatDate(row.last_check_at)}，距今已超过 ${STALL_MULTIPLIER} 倍轮询间隔`"
+            :content="`最近检查：${fmtTime(row.last_check_at)}，距今已超过 ${STALL_MULTIPLIER} 倍轮询间隔`"
             placement="top"
           >
             <el-tag type="warning" effect="light">停滞</el-tag>
@@ -70,12 +70,12 @@
       </el-table-column>
       <el-table-column prop="last_check_at" label="上次检查时间" width="180">
         <template #default="{ row }">
-          {{ formatDate(row.last_check_at) }}
+          {{ fmtTime(row.last_check_at) }}
         </template>
       </el-table-column>
       <el-table-column prop="created_at" label="创建时间" width="180">
         <template #default="{ row }">
-          {{ formatDate(row.created_at) }}
+          {{ fmtTime(row.created_at) }}
         </template>
       </el-table-column>
       <el-table-column label="操作" width="150" fixed="right">
@@ -162,6 +162,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import emailApi from '@/services/emailApi'
 import schedulerApi from '@/services/schedulerApi'
 import { useFieldErrors } from '@/utils/formErrors'
+import { fmtTime } from '@/utils/datetime'
 
 // Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
 const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
@@ -212,12 +213,6 @@ const rules = {
     { required: true, message: '请输入IMAP密码', trigger: 'blur' },
     { max: 256, message: 'IMAP密码不能超过256个字符', trigger: 'blur' }
   ]
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return '-'
-  const date = new Date(dateString)
-  return date.toLocaleString('zh-CN')
 }
 
 // ---- 健康度判定（后端 790ff30 mailbox.last_error + afbb4d7 调度器配置）----

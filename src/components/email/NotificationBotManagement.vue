@@ -48,7 +48,7 @@
       </el-table-column>
       <el-table-column prop="created_at" label="创建时间" width="180">
         <template #default="{ row }">
-          {{ formatDate(row.created_at) }}
+          {{ fmtTime(row.created_at) }}
         </template>
       </el-table-column>
       <el-table-column label="操作" width="200" fixed="right">
@@ -139,6 +139,7 @@ import { Plus, Search, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import emailApi from '@/services/emailApi'
 import { useFieldErrors } from '@/utils/formErrors'
+import { fmtTime } from '@/utils/datetime'
 
 // Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
 const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
@@ -211,11 +212,6 @@ const getBotTypeTag = (type) => {
   return tagMap[type] || 'info'
 }
 
-const formatDate = (dateString) => {
-  if (!dateString) return '-'
-  const date = new Date(dateString)
-  return date.toLocaleString()
-}
 
 const fetchBots = async () => {
   loading.value = true

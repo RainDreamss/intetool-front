@@ -40,7 +40,7 @@
             </div>
             <el-divider direction="vertical" />
             <div class="metric">
-              <span class="metric-value metric-value-sm">{{ fmtTime(overview.latestSyncAt) }}</span>
+              <span class="metric-value metric-value-sm">{{ fmtTime(overview.latestSyncAt, '—') }}</span>
               <span class="metric-label">最近资产同步</span>
             </div>
           </div>
@@ -78,7 +78,7 @@
           <div class="scan-line">
             <span class="scan-title">#{{ lastScan.id }} · {{ lastScan.account_en_name }}</span>
             <TaskStatusTag :status="lastScan.status" />
-            <span class="scan-time">{{ fmtTime(lastScan.created_at) }}</span>
+            <span class="scan-time">{{ fmtTime(lastScan.created_at, '—') }}</span>
           </div>
           <div class="scan-line scan-numbers">
             <span>未配规则 <b class="num-danger">{{ lastScan.stats?.uncovered ?? '-' }}</b></span>
@@ -122,6 +122,7 @@ import cloudResourceApi from '../services/cloudResourceApi'
 import alarmScanApi from '../services/alarmScanApi'
 import { chartThemeColors } from '../utils/chartTheme'
 import { themeState } from '../utils/theme'
+import { fmtTime } from '../utils/datetime'
 import TaskStatusTag from './cloud-resource/TaskStatusTag.vue'
 
 use([CanvasRenderer, PieChart, BarChart, TooltipComponent, LegendComponent, GridComponent])
@@ -144,8 +145,6 @@ const overview = ref({
   byRegion: {},
   latestSyncAt: null
 })
-
-const fmtTime = (v) => (v ? new Date(v).toLocaleString('zh-CN') : '—')
 
 // 厂商代码到展示名的映射；未收录的厂商原样展示代码
 const PROVIDER_NAMES = {

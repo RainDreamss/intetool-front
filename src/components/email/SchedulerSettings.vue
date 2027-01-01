@@ -59,7 +59,7 @@
           <el-button type="primary" :loading="submitting" @click="handleSave">保存</el-button>
           <span class="updated-at">
             {{ updatedAt
-              ? `最近修改：${formatDate(updatedAt)}`
+              ? `最近修改：${fmtTime(updatedAt)}`
               : '当前为出厂默认配置（从未修改过），保存一次即落库' }}
           </span>
         </div>
@@ -74,6 +74,7 @@ import { ElMessage } from 'element-plus'
 import schedulerApi from '@/services/schedulerApi'
 import emailApi from '@/services/emailApi'
 import { useFieldErrors } from '@/utils/formErrors'
+import { fmtTime } from '@/utils/datetime'
 
 // Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
 const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
@@ -105,10 +106,6 @@ const rules = {
   ]
 }
 
-const formatDate = (dateString) => {
-  if (!dateString) return '-'
-  return new Date(dateString).toLocaleString('zh-CN')
-}
 
 const applySettings = (data) => {
   form.email_poll_enabled = !!data.email_poll_enabled
