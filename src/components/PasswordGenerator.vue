@@ -1,13 +1,6 @@
 <template>
   <div class="it-page">
     <el-card>
-      <!-- 页面标题已由导航栏承载，注释卡片头部
-      <template #header>
-        <div class="card-header">
-          <span>密码生成器</span>
-        </div>
-      </template>
-      -->
       <div class="card-content">
         <!-- 密码选项 - 同一行布局 -->
         <div class="password-options-row">

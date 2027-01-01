@@ -1,14 +1,6 @@
 <template>
   <div class="it-page">
     <el-card>
-      <!-- 页面标题已由导航栏承载，注释卡片头部
-      <template #header>
-        <div class="card-header">
-          <span>邮件监控管理</span>
-          <el-icon class="header-icon"><Message /></el-icon>
-        </div>
-      </template>
-      -->
       <div class="card-content">
         <el-tabs v-model="activeTab" type="border-card" class="monitor-tabs">
           <el-tab-pane name="shield">
@@ -65,7 +57,6 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-//  图标原用于已注释的页面标题头部，恢复头部时一并加回
 import { Postcard, Bell, Share, Hide, Timer } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/userStore'
 import MailboxManagement from './email/MailboxManagement.vue'

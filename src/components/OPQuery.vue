@@ -1,13 +1,6 @@
 <template>
   <div class="it-page op-query-shell">
     <el-card class="box-card">
-      <!-- 页面标题已由导航栏承载，注释卡片头部
-      <template #header>
-        <div class="card-header">
-          <span>OP查询</span>
-        </div>
-      </template>
-      -->
       <div class="card-content">
         <el-card class="search-card" :class="{ 'search-card-collapsed': searchCollapsed }" shadow="hover">
           <template #header>

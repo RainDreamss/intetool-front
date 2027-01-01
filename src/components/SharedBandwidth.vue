@@ -1,14 +1,6 @@
 <template>
   <div class="it-page">
     <el-card>
-      <!-- 页面标题已由导航栏承载，注释卡片头部
-      <template #header>
-        <div class="card-header">
-          <span>共享带宽 IP排名</span>
-          <span>{{ currentDate }}</span>
-        </div>
-      </template>
-      -->
       <div class="card-content">
         <!-- 查询表单区域 - 采用现代卡片式设计 -->
         <el-card class="search-card" shadow="hover">
@@ -728,18 +720,6 @@ const filterRegions = (query) => {
     return label.includes(q) || val.includes(q);
   });
 }
-
-// 当前日期（随页面标题头部一起注释，恢复头部时一并恢复）
-// const currentDate = computed(() => {
-//   const now = new Date()
-//   const year = now.getFullYear()
-//   const month = String(now.getMonth() + 1).padStart(2, '0')
-//   const day = String(now.getDate()).padStart(2, '0')
-//   const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-//   const weekDay = weekDays[now.getDay()]
-//
-//   return `${year}-${month}-${day} ${weekDay}`
-// })
 
 const shortcuts = [
   {

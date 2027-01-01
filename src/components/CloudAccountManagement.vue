@@ -3,7 +3,6 @@
     <el-card>
       <template #header>
         <div class="it-card-head">
-          <!-- <span>云账号管理</span> -->
           <el-button type="primary" @click="handleAdd" v-if="isAdmin">
             <el-icon><Plus /></el-icon>
             新增云账号

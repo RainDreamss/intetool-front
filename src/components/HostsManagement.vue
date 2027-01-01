@@ -1,13 +1,6 @@
 <template>
   <div class="it-page">
     <el-card>
-      <!-- 页面标题已由导航栏承载，注释卡片头部
-      <template #header>
-        <div class="card-header">
-          <span>Hosts管理</span>
-        </div>
-      </template>
-      -->
       <div class="card-content">
         <div id="hostsManage" class="form-area">
           <el-card shadow="hover" class="mb-4 query-card">
