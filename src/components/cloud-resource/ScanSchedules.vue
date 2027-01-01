@@ -175,6 +175,7 @@ import { Plus, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import alarmScanApi from '@/services/alarmScanApi'
 import { useFieldErrors } from '@/utils/formErrors'
+import { fetchAllPages } from '@/utils/fetchAllPages'
 
 // Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
 const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
@@ -199,13 +200,12 @@ const filterAccount = ref('')
 const pagination = reactive({ page: 1, per_page: 20, total: 0 })
 const togglingId = ref(null)
 
-// profile 候选与 id→名称映射（查询全角色；单页 100 足够，profile 是轻量配置数据）
+// profile 候选与 id→名称映射（查询全角色；用逐页拉全工具拉全量，避免超 100 条静默缺漏）
 const profiles = ref([])
 
 const loadProfiles = async () => {
   try {
-    const res = await alarmScanApi.getProfiles({ page: 1, per_page: 100 })
-    profiles.value = res.data.items || []
+    profiles.value = await fetchAllPages(alarmScanApi.getProfiles)
   } catch (error) {
     console.error('加载扫描 Profile 失败:', error)
     profiles.value = []

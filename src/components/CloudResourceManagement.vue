@@ -114,6 +114,7 @@ import { useRoute } from 'vue-router'
 import { Box, Bell, Aim, Setting, Timer, CircleClose } from '@element-plus/icons-vue'
 import cloudAccountApi from '../services/cloudAccountApi'
 import { useUserStore } from '../stores/userStore'
+import { fetchAllPages } from '../utils/fetchAllPages'
 import ResourceInventory from './cloud-resource/ResourceInventory.vue'
 import AlarmRulesPanel from './cloud-resource/AlarmRulesPanel.vue'
 import ScanCenter from './cloud-resource/ScanCenter.vue'
@@ -161,8 +162,8 @@ const canOperateProvider = computed(() => SUPPORTED_PROVIDERS.includes(provider.
 const fetchAccounts = async () => {
   accountsLoading.value = true
   try {
-    const res = await cloudAccountApi.getCloudAccounts({ page: 1, per_page: 100 })
-    accounts.value = (res.data.items || []).map(item => ({
+    const items = await fetchAllPages(cloudAccountApi.getCloudAccounts)
+    accounts.value = items.map(item => ({
       value: item.en_name,
       label: item.cn_name || item.en_name,
       cloud_provider: item.cloud_provider

@@ -156,7 +156,8 @@ const alarmScanApi = {
   // DELETE 置 revoked。GET 全角色，写操作 admin/oper。
   // 展示一律用 effective_status（active/expired/released/revoked），不要直接用 status
 
-  // params: { account_en_name?, status?(active/expired/released/revoked/all，默认 all), page?, per_page? }
+  // params: { account_en_name?, status?(active/expired/released/revoked/all，默认 all),
+  //           resource_id?(精确匹配 ≤255 字符，按键定位单行，后端 05441e9；无匹配空列表 200 非 404), page?, per_page? }
   getScanShields(params = {}) {
     return request({
       url: '/scan-shields',

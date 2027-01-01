@@ -504,6 +504,7 @@ import alarmRuleApi from '../../services/alarmRuleApi'
 import cloudResourceApi from '../../services/cloudResourceApi'
 import { createTaskPoller } from '../../utils/taskPoll'
 import { fmtTime } from '../../utils/datetime'
+import { fetchAllPages } from '../../utils/fetchAllPages'
 import { useFieldErrors } from '../../utils/formErrors'
 
 // Phase 3：发起扫描的 scope 矩阵校验（后端 720634a）字段级标红。
@@ -615,8 +616,7 @@ const loadProfiles = async () => {
   try {
     // 只按 provider 过滤（不带 account 参数），账号级与云级默认都要展示；
     // 他账号的账号级 profile 在下拉里禁用，后端另有「profile 与账号不匹配」400 兜底
-    const res = await alarmScanApi.getProfiles({ provider: props.provider, per_page: 100 })
-    profiles.value = res.data.items || []
+    profiles.value = await fetchAllPages(alarmScanApi.getProfiles, { provider: props.provider })
   } catch (error) {
     console.error('加载扫描 Profile 失败:', error)
     profiles.value = []
@@ -862,15 +862,17 @@ const shieldRow = ref(null)
 const shieldLocating = ref(false)
 
 const findShieldRow = async (resourceId) => {
+  // 按键精确查询（后端 05441e9：resource_id 精确过滤，与 account_en_name/status AND 叠加，
+  // 无匹配返回空列表 200 非 404），替换旧「拉第一页 100 条页内找」的 >100 静默漏行写法。
   // 必须查 status=all：列表过滤按派生状态，「到期待复核」行（库内仍 active）会被 active 过滤排除，
-  // 而行内「续期/解除」恰恰主要服务到期行。屏蔽键 (account, resource_id) 唯一且 upsert 复用同一行，
-  // 按 resource_id 匹配安全；单账号行数 ≤ 豁免资源数，单页 100 足够
+  // 而行内「续期/解除」恰恰主要服务到期行；后端按键查询对到期派生行同样命中
   const res = await alarmScanApi.getScanShields({
     account_en_name: props.account,
     status: 'all',
-    per_page: 100
+    resource_id: resourceId,
+    per_page: 1
   })
-  const row = (res.data.items || []).find(item => item.resource_id === resourceId) || null
+  const row = res.data.items?.[0] || null
   // 已释放/已撤销（他处刚操作过的竞态）视为未找到，走调用方的刷新兜底
   return row && ['active', 'expired'].includes(row.effective_status || row.status) ? row : null
 }

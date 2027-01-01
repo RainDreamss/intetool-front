@@ -364,6 +364,7 @@ import { DocumentCopy } from '@element-plus/icons-vue'
 import hostsApi from '../services/hostsApi'
 import * as XLSX from 'xlsx'
 import { useFieldErrors } from '../utils/formErrors'
+import { fetchAllPages } from '../utils/fetchAllPages'
 
 // Phase 3：远程主机 CRUD 表单字段级标红（查询/拨测类接口走业务错误，无结构化字段，仍由拦截器 toast）
 const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
@@ -588,39 +589,32 @@ const hostFormRules = {
   ]
 }
 
-// 获取所有远程主机列表
+// 获取所有远程主机列表（逐页拉全，fetchAllPages）
 const fetchRemoteHosts = async () => {
   loading.hosts = true
   try {
-    const response = await hostsApi.getRemoteHosts({
-      page: 1,
-      // 后端上限 100，远程主机超过 100 台时需翻页拉全
-      per_page: 100
-    })
+    const items = await fetchAllPages(hostsApi.getRemoteHosts)
+    remoteHosts.value = items
+    submitHosts.value = items
 
-    if (response.data?.items) {
-      remoteHosts.value = response.data.items
-      submitHosts.value = response.data.items
-
-      if (remoteHosts.value.length > 0) {
-        // 保持当前选中：增删改后的刷新不得重置选择，否则选中项被悄悄换掉，
-        // 随后的「修改/删除主机」会作用到错误对象（2026-12-14 联调实测踩坑）。
-        // 仅当选中项已不存在（被删）或首次加载时才落到第一台
-        const still = remoteHosts.value.find(h => h.id === selectedHostId.value)
-        if (still) {
-          selectedHost.value = still // 刷新对象引用，携带刚编辑的字段
-          hostaddr.value = still.host
-        } else {
-          selectedHostId.value = remoteHosts.value[0].id
-          selectedHost.value = remoteHosts.value[0]
-          hostaddr.value = remoteHosts.value[0].host
-        }
+    if (remoteHosts.value.length > 0) {
+      // 保持当前选中：增删改后的刷新不得重置选择，否则选中项被悄悄换掉，
+      // 随后的「修改/删除主机」会作用到错误对象（2026-12-14 联调实测踩坑）。
+      // 仅当选中项已不存在（被删）或首次加载时才落到第一台
+      const still = remoteHosts.value.find(h => h.id === selectedHostId.value)
+      if (still) {
+        selectedHost.value = still // 刷新对象引用，携带刚编辑的字段
+        hostaddr.value = still.host
       } else {
-        // 列表清空（删掉最后一台）时同步清选中，禁用修改/删除按钮
-        selectedHostId.value = null
-        selectedHost.value = null
-        hostaddr.value = ''
+        selectedHostId.value = remoteHosts.value[0].id
+        selectedHost.value = remoteHosts.value[0]
+        hostaddr.value = remoteHosts.value[0].host
       }
+    } else {
+      // 列表清空（删掉最后一台）时同步清选中，禁用修改/删除按钮
+      selectedHostId.value = null
+      selectedHost.value = null
+      hostaddr.value = ''
     }
   } catch (error) {
     console.error('获取远程主机列表失败:', error)

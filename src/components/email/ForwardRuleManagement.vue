@@ -354,6 +354,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import emailApi from '@/services/emailApi'
 import { useFieldErrors } from '@/utils/formErrors'
 import { fmtTime } from '@/utils/datetime'
+import { fetchAllPages } from '@/utils/fetchAllPages'
 
 // Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
 const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
@@ -470,8 +471,7 @@ const formatMatchConditions = (row) => {
 
 const fetchMailboxes = async () => {
   try {
-    const response = await emailApi.getMailboxes({ per_page: 100 })
-    mailboxList.value = response.data.items || []
+    mailboxList.value = await fetchAllPages(emailApi.getMailboxes)
     if (mailboxList.value.length > 0 && !selectedMailboxId.value) {
       selectedMailboxId.value = mailboxList.value[0].id
       await fetchRules()
@@ -483,8 +483,7 @@ const fetchMailboxes = async () => {
 
 const fetchBots = async () => {
   try {
-    const response = await emailApi.getNotificationBots({ per_page: 100 })
-    botList.value = response.data.items || []
+    botList.value = await fetchAllPages(emailApi.getNotificationBots)
   } catch (error) {
     console.error('获取机器人列表失败:', error)
   }

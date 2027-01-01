@@ -488,6 +488,7 @@
 import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue'
 import { pinyin } from 'pinyin-pro'
 import bandwidthApi from '../services/bandwidthApi'
+import { fetchAllPages } from '../utils/fetchAllPages'
 import { ElMessage } from 'element-plus'
 import { PieChart, DataAnalysis, Download, DocumentCopy, InfoFilled } from '@element-plus/icons-vue'
 import * as XLSX from 'xlsx'
@@ -612,17 +613,15 @@ onBeforeUnmount(() => {
 })
 
 const fetchAccounts = async () => {
-  const res = await bandwidthApi.fetchAccounts()
-  console.log(res)
+  const items = await fetchAllPages(bandwidthApi.fetchAccounts)
   // 只保留后端 cloud_monitor 支持的厂商账号，避免选中后查询必然失败
-  accounts.value = res.data.items
+  accounts.value = items
     .filter(item => SUPPORTED_PROVIDERS.includes(item.cloud_provider))
     .map(item => ({
       value: item.en_name,
       label: item.cn_name,
       cloud_provider: item.cloud_provider
     }))
-  console.log(accounts.value)
   // 默认选中列表首个账号；当前选择在列表中仍有效时不覆盖
   if (!accounts.value.some(item => item.value === account.value)) {
     account.value = accounts.value.length ? accounts.value[0].value : ''

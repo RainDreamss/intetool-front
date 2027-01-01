@@ -348,6 +348,7 @@ import alarmScanApi from '../../services/alarmScanApi'
 import userApi from '../../services/userApi'
 import { fmtTime } from '../../utils/datetime'
 import { useFieldErrors } from '../../utils/formErrors'
+import { fetchAllPages } from '../../utils/fetchAllPages'
 
 // Phase 3：两个表单各持一份字段错误映射（扫描 Profile / Namespace 映射）
 // Profile 的 config 为嵌套对象，后端字段名形如 config.resource_types，按前缀动态绑定
@@ -799,9 +800,10 @@ const handleDeleteNsMap = async (row) => {
 const userNameById = ref({})
 const loadUserNames = async () => {
   try {
-    const res = await userApi.getUsers({ per_page: 100 })
+    // 逐页拉全（fetchAllPages），避免超 100 条时创建人列回落 #ID
+    const items = await fetchAllPages(userApi.getUsers)
     const map = {}
-    for (const u of res.data.items || []) map[u.id] = u.username
+    for (const u of items) map[u.id] = u.username
     userNameById.value = map
   } catch (error) {
     console.error('加载用户名单失败，创建人列回落显示 ID:', error)

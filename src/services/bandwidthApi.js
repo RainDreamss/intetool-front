@@ -14,10 +14,10 @@ const bandwidthApi = {
     method: 'post',
     data
   }),
-  fetchAccounts: () => request({
+  fetchAccounts: (params = {}) => request({
     url: '/cloud-accounts',
     method: 'get',
-    params: { page: 1, per_page: 100 }
+    params
   }),
   fetchRegions: () => request({
     url: '/cloud-tools/aliyun/regions',

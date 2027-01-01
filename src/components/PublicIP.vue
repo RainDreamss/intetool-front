@@ -444,6 +444,7 @@ import { ElMessage } from 'element-plus'
 import { Search, Download, DocumentCopy } from '@element-plus/icons-vue'
 import ipApi from '../services/ipApi'
 import cloudAccountApi from '../services/cloudAccountApi'
+import { fetchAllPages } from '../utils/fetchAllPages'
 import * as XLSX from 'xlsx'
 
 // 响应式数据
@@ -481,17 +482,13 @@ const parsedQueryCount = computed(() => {
 const fetchAccounts = async () => {
   accountsLoading.value = true
   try {
-    const response = await cloudAccountApi.getCloudAccounts({ page: 1, per_page: 100 })
-    if (response.data?.items) {
-      accountList.value = response.data.items.filter(item => item.cloud_provider === 'aliyun')
-      // 默认选中列表首个阿里云账号（原为硬编码 en_name === 'main'）
-      const defaultAccount = accountList.value[0]
-      if (defaultAccount) {
-        queryForm.value.account_id = defaultAccount.id
-        queryForm.value.account_ids = [defaultAccount.id]
-      }
-    } else {
-      accountList.value = []
+    const items = await fetchAllPages(cloudAccountApi.getCloudAccounts)
+    accountList.value = items.filter(item => item.cloud_provider === 'aliyun')
+    // 默认选中列表首个阿里云账号（原为硬编码 en_name === 'main'）
+    const defaultAccount = accountList.value[0]
+    if (defaultAccount) {
+      queryForm.value.account_id = defaultAccount.id
+      queryForm.value.account_ids = [defaultAccount.id]
     }
   } catch (error) {
     console.error('获取账号列表失败:', error)

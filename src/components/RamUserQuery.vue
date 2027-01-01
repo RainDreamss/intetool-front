@@ -376,6 +376,7 @@ import { ElMessage } from 'element-plus'
 import { Download, DocumentCopy, Expand, Fold } from '@element-plus/icons-vue'
 import ramUserApi from '../services/ramUserApi'
 import cloudAccountApi from '../services/cloudAccountApi'
+import { fetchAllPages } from '../utils/fetchAllPages'
 import * as XLSX from 'xlsx'
 import { fmtTime, fmtDateTime } from '../utils/datetime'
 
@@ -467,14 +468,9 @@ const handleProviderChange = (providers) => {
 const fetchAccounts = async (query) => {
   accountsLoading.value = true
   try {
-    const params = {
-      page: 1,
-      per_page: 100,
-      ...(query ? { en_name: query } : {})
-    }
-    const response = await cloudAccountApi.getCloudAccounts(params)
-    if (response.data?.items) {
-      accountList.value = response.data.items
+    const items = await fetchAllPages(cloudAccountApi.getCloudAccounts, query ? { en_name: query } : {})
+    if (items) {
+      accountList.value = items
       queryForm.value.selectedProvider = ['aliyun']
       // 按账号选默认全选所有账号（必须放在最后，避免 handleProviderChange 覆盖）
       if (queryForm.value.selectionMode === 'account') {

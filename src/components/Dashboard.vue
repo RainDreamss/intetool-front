@@ -120,6 +120,7 @@ import { useUserStore } from '../stores/userStore'
 import cloudAccountApi from '../services/cloudAccountApi'
 import cloudResourceApi from '../services/cloudResourceApi'
 import alarmScanApi from '../services/alarmScanApi'
+import { fetchAllPages } from '../utils/fetchAllPages'
 import { chartThemeColors } from '../utils/chartTheme'
 import { themeState } from '../utils/theme'
 import { fmtTime } from '../utils/datetime'
@@ -229,10 +230,9 @@ const providerPieOption = computed(() => ({
   }]
 }))
 
-// 拦截器交给组件的是 {code, message, data, trace_id} 外壳，载荷在 res.data
+// fetchAllPages 已解包外壳并逐页拉全，返回 items 数组
 const loadAccounts = async () => {
-  const res = await cloudAccountApi.getCloudAccounts({ page: 1, per_page: 100 })
-  const list = res?.data?.items || []
+  const list = await fetchAllPages(cloudAccountApi.getCloudAccounts)
   accountTotal.value = list.length
   const counter = {}
   for (const item of list) {

@@ -75,6 +75,7 @@ import schedulerApi from '@/services/schedulerApi'
 import emailApi from '@/services/emailApi'
 import { useFieldErrors } from '@/utils/formErrors'
 import { fmtTime } from '@/utils/datetime'
+import { fetchAllPages } from '@/utils/fetchAllPages'
 
 // Phase 3：后端 Validation_Error 字段级标红（:error 绑到 el-form-item）
 const { fieldErrors, applyApiError, clearFieldErrors } = useFieldErrors()
@@ -128,9 +129,8 @@ const loadSettings = async () => {
 
 const loadBots = async () => {
   try {
-    // 候选机器人一次性拉满（邮件模块标准分页外壳）；机器人是轻量配置，单页 100 足够
-    const res = await emailApi.getNotificationBots({ page: 1, per_page: 100 })
-    bots.value = res.data.items || []
+    // 用逐页拉全工具预取全部候选机器人（不再只拉第一页 100 条）
+    bots.value = await fetchAllPages(emailApi.getNotificationBots)
   } catch (error) {
     console.error('加载通知机器人列表失败:', error)
     bots.value = []
