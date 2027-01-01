@@ -190,9 +190,9 @@
 
             <el-table-column prop="eip_address" label="IP地址" min-width="140">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'eip_address'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>IP地址</span>
-                  <el-icon v-show="hoverColumn === 'eip_address'" class="copy-icon" @click.stop="copyColumn('eip_address')">
+                  <el-icon class="copy-icon" @click.stop="copyColumn('eip_address')">
                     <DocumentCopy />
                   </el-icon>
                 </div>
@@ -222,9 +222,9 @@
 
             <el-table-column label="EIP信息" min-width="220">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'eip_id'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>EIP信息</span>
-                  <el-icon v-show="hoverColumn === 'eip_id'" class="copy-icon" @click.stop="copyColumn('eip_id')">
+                  <el-icon class="copy-icon" @click.stop="copyColumn('eip_id')">
                     <DocumentCopy />
                   </el-icon>
                 </div>
@@ -269,9 +269,9 @@
 
             <el-table-column prop="instance_type" label="实例类型" min-width="110">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'instance_type'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>实例类型</span>
-                  <el-icon v-show="hoverColumn === 'instance_type'" class="copy-icon" @click.stop="copyColumn('instance_type')">
+                  <el-icon class="copy-icon" @click.stop="copyColumn('instance_type')">
                     <DocumentCopy />
                   </el-icon>
                 </div>
@@ -285,9 +285,9 @@
 
             <el-table-column label="绑定实例信息" min-width="240">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'target_instance_id'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>绑定实例信息</span>
-                  <el-icon v-show="hoverColumn === 'target_instance_id'" class="copy-icon" @click.stop="copyColumn('target_instance_id')">
+                  <el-icon class="copy-icon" @click.stop="copyColumn('target_instance_id')">
                     <DocumentCopy />
                   </el-icon>
                 </div>
@@ -332,9 +332,9 @@
 
             <el-table-column prop="real_bandwidth" label="实际带宽(Mbps)" min-width="120">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'real_bandwidth'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>实际带宽(Mbps)</span>
-                  <el-icon v-show="hoverColumn === 'real_bandwidth'" class="copy-icon" @click.stop="copyColumn('real_bandwidth')">
+                  <el-icon class="copy-icon" @click.stop="copyColumn('real_bandwidth')">
                     <DocumentCopy />
                   </el-icon>
                 </div>
@@ -351,9 +351,9 @@
 
             <el-table-column label="带宽包信息" min-width="220">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'bandwidth_package_id'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>带宽包信息</span>
-                  <el-icon v-show="hoverColumn === 'bandwidth_package_id'" class="copy-icon" @click.stop="copyColumn('bandwidth_package_id')">
+                  <el-icon class="copy-icon" @click.stop="copyColumn('bandwidth_package_id')">
                     <DocumentCopy />
                   </el-icon>
                 </div>
@@ -398,9 +398,9 @@
 
             <el-table-column prop="isp" label="运营商" min-width="100">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'isp'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>运营商</span>
-                  <el-icon v-show="hoverColumn === 'isp'" class="copy-icon" @click.stop="copyColumn('isp')">
+                  <el-icon class="copy-icon" @click.stop="copyColumn('isp')">
                     <DocumentCopy />
                   </el-icon>
                 </div>
@@ -414,9 +414,9 @@
 
             <el-table-column prop="region_id" label="地域" min-width="120">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'region_id'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>地域</span>
-                  <el-icon v-show="hoverColumn === 'region_id'" class="copy-icon" @click.stop="copyColumn('region_id')">
+                  <el-icon class="copy-icon" @click.stop="copyColumn('region_id')">
                     <DocumentCopy />
                   </el-icon>
                 </div>
@@ -452,7 +452,6 @@ const hasQueried = ref(false)
 const accountsLoading = ref(false)
 const accountList = ref([])
 const tableData = ref([])
-const hoverColumn = ref('')
 const regions = ref([])
 const filterList = ref([])
 
@@ -894,14 +893,16 @@ onBeforeUnmount(() => {
   flex: none;
 }
 
-/* display 的 !important 是正当例外：表头复制图标挂着 v-show（写行内 display:none），
-   显隐实际由 opacity/visibility hover 机制承担，摘掉会 hover 布局跳动（同 OPQuery 批） */
+/* 表头复制图标常显（基线即如此：原 v-show 被 display!important 压死，表头无
+   opacity 隐藏规则），v-show + hoverColumn 冗余机制已整体删除，行为不变。
+   单元格图标的显隐由下方 .cell-copy 的 opacity/visibility hover 机制承担，
+   本就无 v-show/空值检查，维持原样 */
 .copy-icon {
   font-size: 14px;
   color: var(--it-text-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
-  display: inline-block !important;
+  display: inline-block;
 }
 
 .copy-icon:hover {

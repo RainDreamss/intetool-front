@@ -187,10 +187,9 @@
             <el-table-column type="selection" width="45" />
             <el-table-column prop="fhost_name" sortable>
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'fhost_name'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>主机名</span>
                   <el-icon 
-                    v-show="hoverColumn === 'fhost_name'" 
                     class="copy-icon" 
                     @click.stop="copyColumn('fhost_name')"
                   >
@@ -218,10 +217,10 @@
                       </div>
                     </div>
                   </template>
-                  <div class="cell-content" @mouseenter="hoverCell = `${scope.$index}-fhost_name`" @mouseleave="hoverCell = ''">
+                  <div class="cell-content">
                     <span>{{ scope.row.fhost_name }}</span>
                     <el-icon 
-                      v-show="hoverCell === `${scope.$index}-fhost_name` && scope.row.fhost_name" 
+                      :class="{ 'is-empty': !scope.row.fhost_name }"
                       class="copy-icon cell-copy" 
                       @click.stop="copyCell(scope.row.fhost_name)"
                     >
@@ -233,10 +232,9 @@
             </el-table-column>
             <el-table-column prop="fdesc">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'fdesc'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>描述</span>
                   <el-icon 
-                    v-show="hoverColumn === 'fdesc'" 
                     class="copy-icon" 
                     @click.stop="copyColumn('fdesc')"
                   >
@@ -264,10 +262,10 @@
                       </div>
                     </div>
                   </template>
-                  <div class="cell-content" @mouseenter="hoverCell = `${scope.$index}-fdesc`" @mouseleave="hoverCell = ''">
+                  <div class="cell-content">
                     <span>{{ scope.row.fdesc }}</span>
                     <el-icon 
-                      v-show="hoverCell === `${scope.$index}-fdesc` && scope.row.fdesc" 
+                      :class="{ 'is-empty': !scope.row.fdesc }"
                       class="copy-icon cell-copy" 
                       @click.stop="copyCell(scope.row.fdesc)"
                     >
@@ -279,10 +277,9 @@
             </el-table-column>
             <el-table-column prop="fwide_ip">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'fwide_ip'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>公网IP</span>
                   <el-icon 
-                    v-show="hoverColumn === 'fwide_ip'" 
                     class="copy-icon" 
                     @click.stop="copyColumn('fwide_ip')"
                   >
@@ -310,10 +307,10 @@
                       </div>
                     </div>
                   </template>
-                  <div class="cell-content" @mouseenter="hoverCell = `${scope.$index}-fwide_ip`" @mouseleave="hoverCell = ''">
+                  <div class="cell-content">
                     <span>{{ scope.row.fwide_ip }}</span>
                     <el-icon 
-                      v-show="hoverCell === `${scope.$index}-fwide_ip` && scope.row.fwide_ip" 
+                      :class="{ 'is-empty': !scope.row.fwide_ip }"
                       class="copy-icon cell-copy" 
                       @click.stop="copyCell(scope.row.fwide_ip)"
                     >
@@ -325,10 +322,9 @@
             </el-table-column>
             <el-table-column prop="flan_ip">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'flan_ip'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>内网IP</span>
                   <el-icon 
-                    v-show="hoverColumn === 'flan_ip'" 
                     class="copy-icon" 
                     @click.stop="copyColumn('flan_ip')"
                   >
@@ -356,10 +352,10 @@
                       </div>
                     </div>
                   </template>
-                  <div class="cell-content" @mouseenter="hoverCell = `${scope.$index}-flan_ip`" @mouseleave="hoverCell = ''">
+                  <div class="cell-content">
                     <span>{{ scope.row.flan_ip }}</span>
                     <el-icon 
-                      v-show="hoverCell === `${scope.$index}-flan_ip` && scope.row.flan_ip" 
+                      :class="{ 'is-empty': !scope.row.flan_ip }"
                       class="copy-icon cell-copy" 
                       @click.stop="copyCell(scope.row.flan_ip)"
                     >
@@ -371,10 +367,9 @@
             </el-table-column>
             <el-table-column prop="fipv6_address">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'fipv6_address'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>IPv6</span>
                   <el-icon
-                    v-show="hoverColumn === 'fipv6_address'"
                     class="copy-icon"
                     @click.stop="copyColumn('fipv6_address')"
                   >
@@ -402,10 +397,10 @@
                       </div>
                     </div>
                   </template>
-                  <div class="cell-content" @mouseenter="hoverCell = `${scope.$index}-fipv6_address`" @mouseleave="hoverCell = ''">
+                  <div class="cell-content">
                     <span>{{ formatIpv6(scope.row.fipv6_address) }}</span>
                     <el-icon
-                      v-show="hoverCell === `${scope.$index}-fipv6_address` && formatIpv6(scope.row.fipv6_address)"
+                      :class="{ 'is-empty': !formatIpv6(scope.row.fipv6_address) }"
                       class="copy-icon cell-copy"
                       @click.stop="copyCell(formatIpv6(scope.row.fipv6_address))"
                     >
@@ -417,10 +412,9 @@
             </el-table-column>
             <el-table-column prop="fseries">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'fseries'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>设备编号</span>
                   <el-icon 
-                    v-show="hoverColumn === 'fseries'" 
                     class="copy-icon" 
                     @click.stop="copyColumn('fseries')"
                   >
@@ -448,10 +442,10 @@
                       </div>
                     </div>
                   </template>
-                  <div class="cell-content" @mouseenter="hoverCell = `${scope.$index}-fseries`" @mouseleave="hoverCell = ''">
+                  <div class="cell-content">
                     <span>{{ scope.row.fseries }}</span>
                     <el-icon 
-                      v-show="hoverCell === `${scope.$index}-fseries` && scope.row.fseries" 
+                      :class="{ 'is-empty': !scope.row.fseries }"
                       class="copy-icon cell-copy" 
                       @click.stop="copyCell(scope.row.fseries)"
                     >
@@ -463,10 +457,9 @@
             </el-table-column>
             <el-table-column prop="f_group_name">
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'f_group_name'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>分组名称</span>
                   <el-icon 
-                    v-show="hoverColumn === 'f_group_name'" 
                     class="copy-icon" 
                     @click.stop="copyColumn('f_group_name')"
                   >
@@ -494,10 +487,10 @@
                       </div>
                     </div>
                   </template>
-                  <div class="cell-content" @mouseenter="hoverCell = `${scope.$index}-f_group_name`" @mouseleave="hoverCell = ''">
+                  <div class="cell-content">
                     <span>{{ scope.row.f_group_name }}</span>
                     <el-icon 
-                      v-show="hoverCell === `${scope.$index}-f_group_name` && scope.row.f_group_name" 
+                      :class="{ 'is-empty': !scope.row.f_group_name }"
                       class="copy-icon cell-copy" 
                       @click.stop="copyCell(scope.row.f_group_name)"
                     >
@@ -665,10 +658,9 @@
             </el-table-column> -->
             <el-table-column prop="flast_name" min-width="100" show-overflow-tooltip>
               <template #header>
-                <div class="column-header" @mouseenter="hoverColumn = 'flast_name'" @mouseleave="hoverColumn = ''">
+                <div class="column-header">
                   <span>最后修改人</span>
                   <el-icon 
-                    v-show="hoverColumn === 'flast_name'" 
                     class="copy-icon" 
                     @click.stop="copyColumn('flast_name')"
                   >
@@ -696,10 +688,10 @@
                       </div>
                     </div>
                   </template>
-                  <div class="cell-content" @mouseenter="hoverCell = `${scope.$index}-flast_name`" @mouseleave="hoverCell = ''">
+                  <div class="cell-content">
                     <span>{{ scope.row.flast_name }}</span>
                     <el-icon 
-                      v-show="hoverCell === `${scope.$index}-flast_name` && scope.row.flast_name" 
+                      :class="{ 'is-empty': !scope.row.flast_name }"
                       class="copy-icon cell-copy" 
                       @click.stop="copyCell(scope.row.flast_name)"
                     >
@@ -982,8 +974,6 @@ const inputText = ref('')
 const loading = ref(false)
 const tableData = ref([])
 const hasQueried = ref(false)
-const hoverColumn = ref('')
-const hoverCell = ref('')
 const missingItems = ref([])
 
 // 节点（机房）查询
@@ -1973,18 +1963,21 @@ const runDnsCheck = async () => {
   flex: none;
 }
 
-/* display 的 !important 是正当例外：模板上复制图标挂着 v-show（写行内 display:none），
-   而显隐实际由下方 opacity/visibility 的 hover 机制承担；!important 压住 v-show，
-   让图标不悬停时也占位，避免 hover 布局跳动。摘掉它 v-show 会复活、行为改变。
-   vertical-align/margin 无行内对手，已正常摘除 */
+/* 复制图标显隐唯一机制：opacity/visibility hover（不悬停时占位，避免 hover 布局跳动）。
+   原 v-show + hoverColumn/hoverCell 状态已被 display!important 压死属冗余，已整体删除；
+   空值单元格由 .is-empty 条件类隐藏（恢复原 v-show 空值检查的设计意图） */
 .copy-icon {
   font-size: 14px;
   color: var(--it-text-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
-  display: inline-block !important;
+  display: inline-block;
   vertical-align: middle;
   margin: 0;
+}
+
+.copy-icon.is-empty {
+  display: none;
 }
 
 /* 列头复制按钮 - 悬停显示 */
@@ -1999,7 +1992,7 @@ const runDnsCheck = async () => {
   visibility: visible;
 }
 
-/* 单元格复制按钮 - 由v-show控制 */
+/* 单元格复制按钮 - hover 显隐由 .cell-content 的 opacity/visibility 机制承担 */
 .cell-copy {
   font-size: 12px;
   flex-shrink: 0;

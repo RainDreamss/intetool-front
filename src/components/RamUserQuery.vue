@@ -146,10 +146,9 @@
                   >
                     <el-table-column prop="user_name" label="用户名" min-width="150">
                       <template #header>
-                        <div class="column-header" @mouseenter="hoverColumn = 'user_name'" @mouseleave="hoverColumn = ''">
+                        <div class="column-header">
                           <span>用户名</span>
                           <el-icon 
-                            v-show="hoverColumn === 'user_name'" 
                             class="copy-icon" 
                             @click.stop="copyColumn(row.users, 'user_name')"
                           >
@@ -157,15 +156,12 @@
                           </el-icon>
                         </div>
                       </template>
-                      <template #default="{ row: userRow, index }">
+                      <template #default="{ row: userRow }">
                         <div 
                           class="cell-content" 
-                          @mouseenter="hoverCell = `${index}-user_name`" 
-                          @mouseleave="hoverCell = ''"
                         >
                           <span>{{ userRow.user_name }}</span>
                           <el-icon 
-                            v-show="hoverCell === `${index}-user_name`" 
                             class="copy-icon cell-copy" 
                             @click.stop="copyCell(userRow.user_name)"
                           >
@@ -177,10 +173,9 @@
 
                     <el-table-column prop="user_id" label="用户ID" min-width="200">
                       <template #header>
-                        <div class="column-header" @mouseenter="hoverColumn = 'user_id'" @mouseleave="hoverColumn = ''">
+                        <div class="column-header">
                           <span>用户ID</span>
                           <el-icon 
-                            v-show="hoverColumn === 'user_id'" 
                             class="copy-icon" 
                             @click.stop="copyColumn(row.users, 'user_id')"
                           >
@@ -188,15 +183,12 @@
                           </el-icon>
                         </div>
                       </template>
-                      <template #default="{ row: userRow, index }">
+                      <template #default="{ row: userRow }">
                         <div 
                           class="cell-content" 
-                          @mouseenter="hoverCell = `${index}-user_id`" 
-                          @mouseleave="hoverCell = ''"
                         >
                           <span>{{ userRow.user_id }}</span>
                           <el-icon 
-                            v-show="hoverCell === `${index}-user_id`" 
                             class="copy-icon cell-copy" 
                             @click.stop="copyCell(userRow.user_id)"
                           >
@@ -208,10 +200,9 @@
 
                     <el-table-column prop="display_name" label="显示名" min-width="120">
                       <template #header>
-                        <div class="column-header" @mouseenter="hoverColumn = 'display_name'" @mouseleave="hoverColumn = ''">
+                        <div class="column-header">
                           <span>显示名</span>
                           <el-icon 
-                            v-show="hoverColumn === 'display_name'" 
                             class="copy-icon" 
                             @click.stop="copyColumn(row.users, 'display_name')"
                           >
@@ -219,15 +210,13 @@
                           </el-icon>
                         </div>
                       </template>
-                      <template #default="{ row: userRow, index }">
+                      <template #default="{ row: userRow }">
                         <div 
                           class="cell-content" 
-                          @mouseenter="hoverCell = `${index}-display_name`" 
-                          @mouseleave="hoverCell = ''"
                         >
                           <span>{{ userRow.display_name }}</span>
                           <el-icon 
-                            v-show="hoverCell === `${index}-display_name` && userRow.display_name" 
+                            :class="{ 'is-empty': !userRow.display_name }"
                             class="copy-icon cell-copy" 
                             @click.stop="copyCell(userRow.display_name)"
                           >
@@ -239,10 +228,9 @@
 
                     <el-table-column prop="description" label="备注" min-width="150" show-overflow-tooltip>
                       <template #header>
-                        <div class="column-header" @mouseenter="hoverColumn = 'description'" @mouseleave="hoverColumn = ''">
+                        <div class="column-header">
                           <span>备注</span>
                           <el-icon 
-                            v-show="hoverColumn === 'description'" 
                             class="copy-icon" 
                             @click.stop="copyColumn(row.users, 'description')"
                           >
@@ -250,15 +238,13 @@
                           </el-icon>
                         </div>
                       </template>
-                      <template #default="{ row: userRow, index }">
+                      <template #default="{ row: userRow }">
                         <div 
                           class="cell-content" 
-                          @mouseenter="hoverCell = `${index}-description`" 
-                          @mouseleave="hoverCell = ''"
                         >
                           <span>{{ userRow.description }}</span>
                           <el-icon 
-                            v-show="hoverCell === `${index}-description` && userRow.description" 
+                            :class="{ 'is-empty': !userRow.description }"
                             class="copy-icon cell-copy" 
                             @click.stop="copyCell(userRow.description)"
                           >
@@ -270,10 +256,9 @@
 
                     <el-table-column prop="email" label="邮箱" min-width="180">
                       <template #header>
-                        <div class="column-header" @mouseenter="hoverColumn = 'email'" @mouseleave="hoverColumn = ''">
+                        <div class="column-header">
                           <span>邮箱</span>
                           <el-icon 
-                            v-show="hoverColumn === 'email'" 
                             class="copy-icon" 
                             @click.stop="copyColumn(row.users, 'email')"
                           >
@@ -281,15 +266,13 @@
                           </el-icon>
                         </div>
                       </template>
-                      <template #default="{ row: userRow, index }">
+                      <template #default="{ row: userRow }">
                         <div 
                           class="cell-content" 
-                          @mouseenter="hoverCell = `${index}-email`" 
-                          @mouseleave="hoverCell = ''"
                         >
                           <span>{{ userRow.email }}</span>
                           <el-icon 
-                            v-show="hoverCell === `${index}-email` && userRow.email" 
+                            :class="{ 'is-empty': !userRow.email }"
                             class="copy-icon cell-copy" 
                             @click.stop="copyCell(userRow.email)"
                           >
@@ -301,10 +284,9 @@
 
                     <el-table-column prop="phone_number" label="手机号" min-width="130">
                       <template #header>
-                        <div class="column-header" @mouseenter="hoverColumn = 'phone_number'" @mouseleave="hoverColumn = ''">
+                        <div class="column-header">
                           <span>手机号</span>
                           <el-icon 
-                            v-show="hoverColumn === 'phone_number'" 
                             class="copy-icon" 
                             @click.stop="copyColumn(row.users, 'phone_number')"
                           >
@@ -312,15 +294,13 @@
                           </el-icon>
                         </div>
                       </template>
-                      <template #default="{ row: userRow, index }">
+                      <template #default="{ row: userRow }">
                         <div 
                           class="cell-content" 
-                          @mouseenter="hoverCell = `${index}-phone_number`" 
-                          @mouseleave="hoverCell = ''"
                         >
                           <span>{{ userRow.phone_number }}</span>
                           <el-icon 
-                            v-show="hoverCell === `${index}-phone_number` && userRow.phone_number" 
+                            :class="{ 'is-empty': !userRow.phone_number }"
                             class="copy-icon cell-copy" 
                             @click.stop="copyCell(userRow.phone_number)"
                           >
@@ -403,8 +383,6 @@ const loading = ref(false)
 const hasQueried = ref(false)
 const queryResults = ref([])
 const overviewTableRef = ref(null)
-const hoverColumn = ref('')
-const hoverCell = ref('')
 const accountsLoading = ref(false)
 const accountList = ref([])
 
@@ -786,17 +764,21 @@ onMounted(() => {
   flex: none;
 }
 
-/* display 的 !important 是正当例外：表头复制图标挂着 v-show（写行内 display:none），
-   显隐实际由 opacity/visibility hover 机制承担，摘掉会 hover 布局跳动（同 OPQuery 批）。
-   vertical-align/margin 无行内对手，已正常摘除 */
+/* 复制图标显隐唯一机制：opacity/visibility hover（不悬停时占位，避免 hover 布局跳动）。
+   原 v-show + hoverColumn/hoverCell 状态已被 display!important 压死属冗余，已整体删除；
+   空值单元格由 .is-empty 条件类隐藏（恢复原 v-show 空值检查的设计意图） */
 .copy-icon {
   font-size: 14px;
   color: var(--it-text-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
-  display: inline-block !important;
+  display: inline-block;
   vertical-align: middle;
   margin: 0;
+}
+
+.copy-icon.is-empty {
+  display: none;
 }
 
 .column-header .copy-icon {
