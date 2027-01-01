@@ -1,7 +1,7 @@
 // 定时计划 last_status 徽标组件测试（第 2 层，mock service 响应）
-// triggered 与 skipped_in_flight 已分别于 2026-12-12 / 2026-12-15 真机验证；
-// error 态需要「前置缺失账号」才能自然触发（现网唯一账号前置齐备，无法安全强制），
-// 故四态一并用 mock 覆盖，锁定徽标文案与颜色不回退。
+// triggered / skipped_in_flight / error 已分别于 2026-12-12 / 2026-12-15 / 2027-01-01 真机验证
+//（error 态用临时无前置假账号 err_badge_smoke + enabled 5 分钟计划自然触发，验毕即删）；
+// 四态仍用 mock 覆盖，锁定徽标文案与颜色不回退。
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
